@@ -12,6 +12,7 @@
 		075CD185567C31E7D7731A59 /* GameSessionList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 395F5F3F6DB3281B6D02FB9F /* GameSessionList.swift */; };
 		0D8462DC4E87F1EE8A868E10 /* GameRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DE9CA93782367AFD6DDA59F /* GameRegistry.swift */; };
 		139007C5BB2886FB2FD97110 /* Flip7Round.swift in Sources */ = {isa = PBXBuildFile; fileRef = E509028DAE053FEFE10044ED /* Flip7Round.swift */; };
+		14718165DD91684C72633280 /* Flip7PlayerPad.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FE10314B393C66F54FBF7C4 /* Flip7PlayerPad.swift */; };
 		3107699B06D1024F65AE54D6 /* PersonProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43B512ABC9B578813611C975 /* PersonProfile.swift */; };
 		347E8A490A9B5B7F7B9FA3B5 /* Flip7Module.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F9EF5855C2A9DC762E6BABD /* Flip7Module.swift */; };
 		3536D5198820C28BD6CA823A /* PlayerRosterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D14627AF2357E38A8144038 /* PlayerRosterView.swift */; };
@@ -19,6 +20,7 @@
 		43381DEA74FF4C3DB6353126 /* MilleBornesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBD267D6CD30483389CD74B1 /* MilleBornesTests.swift */; };
 		45F2FB4A5395C2974351AD5F /* Flip7GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8262FE7E34876A08349D3088 /* Flip7GameView.swift */; };
 		502B163474EFAC2DF5DBD537 /* Flip7RoundTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CED8D841632E13688C8110CA /* Flip7RoundTests.swift */; };
+		50C7FCD2D168A1F6BEDBFDDC /* Flip7RoundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C721E73CE171770AB47C4F8B /* Flip7RoundView.swift */; };
 		5205D1C2B85FF05F1EAE507B /* UnoHandEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 117EC5CFFE5C541876D4ACAD /* UnoHandEntry.swift */; };
 		5F6CDD6E6B8E50434AF0175B /* PlayerPickerField.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2C0FC4C2B536C375CC15A2C /* PlayerPickerField.swift */; };
 		627D9CABCD3A4D81B44AA7A2 /* NewFlip7Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97C67F139B65642D9F3FE305 /* NewFlip7Game.swift */; };
@@ -152,6 +154,7 @@
 		4D14627AF2357E38A8144038 /* PlayerRosterView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerRosterView.swift; sourceTree = "<group>"; };
 		577F26937136697E2CCDD87F /* GameSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GameSession.swift; sourceTree = "<group>"; };
 		5860E19F776269FFEAA2582D /* ScorePad.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScorePad.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5FE10314B393C66F54FBF7C4 /* Flip7PlayerPad.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Flip7PlayerPad.swift; sourceTree = "<group>"; };
 		61481873C693DA4743BCDB5C /* Flip7Game+GameSession.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "Flip7Game+GameSession.swift"; sourceTree = "<group>"; };
 		621BDEDDE45AE4BF0F0A74A7 /* UnoGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnoGame.swift; sourceTree = "<group>"; };
 		6B8ADCE9877276C0720BE124 /* ScorePadUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ScorePadUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -165,6 +168,7 @@
 		B3016F1CA430C48F5C201FBD /* UnoEdition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnoEdition.swift; sourceTree = "<group>"; };
 		C2C0FC4C2B536C375CC15A2C /* PlayerPickerField.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerPickerField.swift; sourceTree = "<group>"; };
 		C4C42C29527200B2280D3AFD /* Flip7Game.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Flip7Game.swift; sourceTree = "<group>"; };
+		C721E73CE171770AB47C4F8B /* Flip7RoundView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Flip7RoundView.swift; sourceTree = "<group>"; };
 		CBFABE14CE8D44B8A64E4493 /* GameTypeGridView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GameTypeGridView.swift; sourceTree = "<group>"; };
 		CED8D841632E13688C8110CA /* Flip7RoundTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Flip7RoundTests.swift; sourceTree = "<group>"; };
 		D809D8C12FC422630081F9F9 /* PlayerRef.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerRef.swift; sourceTree = "<group>"; };
@@ -355,6 +359,8 @@
 				1ED803A7FD56DD6149C9B53F /* Flip7ListCell.swift */,
 				7ACAF4F09B3317479EC06363 /* Flip7Style.swift */,
 				97C67F139B65642D9F3FE305 /* NewFlip7Game.swift */,
+				5FE10314B393C66F54FBF7C4 /* Flip7PlayerPad.swift */,
+				C721E73CE171770AB47C4F8B /* Flip7RoundView.swift */,
 			);
 			name = Views;
 			path = Views;
@@ -856,6 +862,8 @@
 				008017BE07557BDEDF028F50 /* Flip7ListCell.swift in Sources */,
 				B2C4A12607894F0268276A28 /* Flip7Style.swift in Sources */,
 				627D9CABCD3A4D81B44AA7A2 /* NewFlip7Game.swift in Sources */,
+				14718165DD91684C72633280 /* Flip7PlayerPad.swift in Sources */,
+				50C7FCD2D168A1F6BEDBFDDC /* Flip7RoundView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
