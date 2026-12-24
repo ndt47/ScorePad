@@ -23,7 +23,7 @@ extension UnoListCell: GameSessionCellView {
 }
 
 extension NewUnoGame: NewGameSessionView {
-    init(onSave: @escaping (String) -> Void) {
-        self.init(onSave: { onSave($0.uuidString) })
+    init(onSave: @escaping (String) -> Void, rematchOf: UnoGame?) {
+        self.init(rematchOf: rematchOf, onSave: { onSave($0.uuidString) })
     }
 }

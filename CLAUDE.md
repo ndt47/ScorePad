@@ -79,7 +79,7 @@ Modules are registered by adding the instance to `ScorePadApp.modules`. `ScorePa
 1. Create `Modules/GameName/` with the folder structure above
 2. Implement `GameModule` in `GameNameModule.swift`, including `updatePlayerRefs`
 3. Add `@Model` root class; store players as `[PlayerRef]` and hand data as `Codable` structs
-4. Add conformance to `GameSession` (provides `fetchDescriptor`, list cell, new-session view); the new-session view collects players with `PlayerPickerField` + `PlayerSlot`
+4. Add conformance to `GameSession` (provides `fetchDescriptor`, list cell, new-session view); the new-session view collects players with `PlayerPickerField` + `PlayerSlot`, and its `init(onSave:rematchOf:)` seeds the form from a past game (same seats and settings, the deal passed on) using `PlayerSlot.rematch(_:nextDealer:from:)` — the session list's long-press **Play Again** opens it
 5. Add the module to `ScorePadApp.modules`
 
 ## Architecture

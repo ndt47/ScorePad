@@ -76,6 +76,28 @@ final class PlayerSlotTests: XCTestCase {
         return slot
     }
 
+    func testSeatFromAPastGameKeepsThatPlayer() {
+        let bobS = PersonProfile(name: "Bob", lastName: "Smith")
+        let bobJ = PersonProfile(name: "Bob", lastName: "Jones")
+        let seat = PlayerSlot(seat: PlayerRef(profileID: bobS.id, cachedName: "Bob S."), roster: [bobS, bobJ])
+        XCTAssertEqual(seat.text, "Bob Smith")
+        XCTAssertEqual(seat.resolution(in: [bobS, bobJ]), .existing(bobS))
+    }
+
+    func testSeatWhosePlayerIsGoneFallsBackToTheName() {
+        let seat = PlayerSlot(seat: PlayerRef(profileID: UUID(), cachedName: "Carol"), roster: [])
+        XCTAssertEqual(seat.text, "Carol")
+        XCTAssertEqual(seat.choice, .automatic)
+    }
+
+    func testRematchSeatsAreInOrderWithTheNextDealer() {
+        let a = PersonProfile(name: "A"), b = PersonProfile(name: "B"), c = PersonProfile(name: "C")
+        let refs = PlayerRef.seats(for: [a, b, c])
+        let (seats, dealer) = PlayerSlot.rematch(refs, nextDealer: 2, roster: [a, b, c])
+        XCTAssertEqual(seats.map(\.text), ["A", "B", "C"])
+        XCTAssertEqual(dealer, seats[2].id)
+    }
+
     func testEverySeatNeedsAName() {
         XCTAssertEqual(PlayerSlot.problem(with: [slot("Alice"), slot("  ")], roster: []),
                        "Enter a name for every player.")

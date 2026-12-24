@@ -17,10 +17,20 @@ struct NewUnoGame: View {
 
     static let maxPlayers = 10
 
-    init(onSave: ((UnoGame.ID) -> Void)? = nil) {
-        let initial = [PlayerSlot(), PlayerSlot()]
-        self._slots = State(initialValue: initial)
-        self._dealerID = State(initialValue: initial[0].id)
+    init(rematchOf previous: UnoGame? = nil, onSave: ((UnoGame.ID) -> Void)? = nil) {
+        if let previous, previous.players.count >= 2 {
+            let (seats, dealer) = PlayerSlot.rematch(previous.players, nextDealer: previous.currentDealerIndex,
+                                                     from: previous)
+            self._slots = State(initialValue: seats)
+            self._dealerID = State(initialValue: dealer)
+            self._edition = State(initialValue: previous.edition)
+            self._scoring = State(initialValue: previous.scoring)
+            self._targetScore = State(initialValue: previous.targetScore)
+        } else {
+            let initial = [PlayerSlot(), PlayerSlot()]
+            self._slots = State(initialValue: initial)
+            self._dealerID = State(initialValue: initial[0].id)
+        }
         self.onSave = onSave
     }
 

@@ -23,7 +23,7 @@ extension Phase10ListCell: GameSessionCellView {
 }
 
 extension NewPhase10Game: NewGameSessionView {
-    init(onSave: @escaping (String) -> Void) {
-        self.init(onSave: { onSave($0.uuidString) })
+    init(onSave: @escaping (String) -> Void, rematchOf: Phase10Game?) {
+        self.init(rematchOf: rematchOf, onSave: { onSave($0.uuidString) })
     }
 }
