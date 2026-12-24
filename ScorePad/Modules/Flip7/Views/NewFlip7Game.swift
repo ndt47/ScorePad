@@ -7,6 +7,7 @@ struct NewFlip7Game: View {
     @Query(sort: \PersonProfile.name) private var roster: [PersonProfile]
 
     @State private var targetScore = Flip7Game.defaultTargetScore
+    @State private var zeroBonus = true
     @State private var slots: [PlayerSlot]
     // Tracked by seat identity so the dealer stays with the same player through reordering.
     @State private var dealerID: PlayerSlot.ID
@@ -53,10 +54,11 @@ struct NewFlip7Game: View {
                     Stepper(value: $targetScore, in: 50...1000, step: 25) {
                         LabeledContent("Play to", value: targetScore.formatted(.number.grouping(.never)))
                     }
+                    Toggle("Zero bonus", isOn: $zeroBonus)
                 } header: {
                     Text("Scoring")
                 } footer: {
-                    Text("When a round ends with someone at the target, the highest total wins. A tie for the lead means everyone plays another round.")
+                    Text("When a round ends with someone at the target, the highest total wins. A tie for the lead means everyone plays another round.\n\nZero bonus (National Parks deck): holding the 0 makes each bonus card, +2 to +10 and ×2, worth one more point.")
                 }
 
                 Section("Dealer") {
@@ -145,7 +147,8 @@ struct NewFlip7Game: View {
         let profiles = PlayerSlot.resolve(slots, roster: roster, in: modelContext)
         let game = Flip7Game(players: PlayerRef.seats(for: profiles),
                            targetScore: targetScore,
-                           startingDealerIndex: slots.firstIndex { $0.id == dealerID } ?? 0)
+                           startingDealerIndex: slots.firstIndex { $0.id == dealerID } ?? 0,
+                           zeroBonus: zeroBonus)
         modelContext.insert(game)
         onSave?(game.id)
         dismiss()

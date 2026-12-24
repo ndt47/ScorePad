@@ -1,38 +1,50 @@
+import SwiftData
 import SwiftUI
 
 /// The game screen: a ledger with a column per player and a row per round, newest first.
 /// The round being played sits at the top in grey until it completes.
 struct Flip7GameView: View {
     let game: Flip7Game?
+    @Environment(\.modelContext) private var modelContext
     @State private var presentedRound: PresentedRound?
 
     struct PresentedRound: Identifiable {
         let id: UUID
+        /// Play on into the next round when this one ends.
+        let followsPlay: Bool
     }
 
     var body: some View {
         if let game {
-            Flip7Ledger { presentedRound = PresentedRound(id: $0.id) }
+            Flip7Ledger { round in
+                presentedRound = PresentedRound(id: round.id, followsPlay: round.id == game.openRound?.id)
+            }
                 .environmentObject(game)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
                             if let round = game.startRound() {
-                                presentedRound = PresentedRound(id: round.id)
+                                presentedRound = PresentedRound(id: round.id, followsPlay: true)
                             }
                         } label: {
+                            // Spelled out: an icon alone doesn't say a round is waiting.
                             if let open = game.openRound, let number = game.roundNumber(of: open.id) {
-                                // Spelled out: an icon alone doesn't say a round is waiting.
                                 Text("Continue Round \(number)")
                             } else {
-                                Label("New Round", systemImage: "plus")
+                                Label("Play Round \(game.rounds.count + 1)", systemImage: "play.fill")
+                                    .labelStyle(.titleAndIcon)
                             }
                         }
                         .disabled(game.isFinished)
                     }
                 }
-                .sheet(item: $presentedRound) { presented in
-                    Flip7RoundView(roundID: presented.id)
+                .sheet(item: $presentedRound, onDismiss: {
+                    // A round dealt automatically and then left unplayed isn't kept.
+                    if game.discardUntouchedOpenRound() {
+                        try? modelContext.save()
+                    }
+                }) { presented in
+                    Flip7RoundView(roundID: presented.id, followsPlay: presented.followsPlay)
                         .environmentObject(game)
                 }
                 .navigationTitle("Flip 7 · to \(game.targetScore.formatted(.number.grouping(.never)))")
@@ -48,7 +60,9 @@ struct Flip7GameView: View {
 
 struct Flip7Ledger: View {
     @EnvironmentObject var game: Flip7Game
+    @Environment(\.modelContext) private var modelContext
     var onSelectRound: (Flip7Round) -> Void
+    @State private var roundToDelete: Flip7Round?
 
     private let labelWidth: CGFloat = 64
     private let columnWidth: CGFloat = 84
@@ -59,17 +73,22 @@ struct Flip7Ledger: View {
                 Section {
                     banners
                     if game.rounds.isEmpty {
-                        Text("No rounds yet. Tap + to deal the first one.")
+                        Text("No rounds yet. Tap Play Round 1 to deal the first one.")
                             .foregroundStyle(.secondary)
                             .padding()
                     }
-                    ForEach(game.rounds.indices.reversed(), id: \.self) { n in
+                    ForEach(Array(game.rounds.enumerated().reversed()), id: \.element.id) { n, round in
                         Button {
-                            onSelectRound(game.rounds[n])
+                            onSelectRound(round)
                         } label: {
-                            roundRow(game.rounds[n], number: n + 1)
+                            roundRow(round, number: n + 1)
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Delete Round \(n + 1)", systemImage: "trash", role: .destructive) {
+                                roundToDelete = round
+                            }
+                        }
                         Divider()
                     }
                 } header: {
@@ -83,6 +102,24 @@ struct Flip7Ledger: View {
         }
         .defaultScrollAnchor(.topLeading)
         .scrollBounceBehavior(.basedOnSize)
+        .confirmationDialog(deleteTitle, isPresented: deleteShown, titleVisibility: .visible) {
+            Button("Delete Round", role: .destructive) {
+                if let round = roundToDelete {
+                    game.deleteRound(id: round.id)
+                    try? modelContext.save()
+                }
+            }
+        } message: {
+            Text("Its scores are removed, and the deal moves back one seat for the rounds after it.")
+        }
+    }
+
+    private var deleteShown: Binding<Bool> {
+        Binding(get: { roundToDelete != nil }, set: { if !$0 { roundToDelete = nil } })
+    }
+
+    private var deleteTitle: String {
+        "Delete Round \(roundToDelete.flatMap { game.roundNumber(of: $0.id) } ?? 0)?"
     }
 
     // MARK: - Banners
@@ -183,7 +220,7 @@ struct Flip7Ledger: View {
 
             ForEach(game.players.indices, id: \.self) { i in
                 Divider()
-                cell(round.line(i), inProgress: inProgress)
+                cell(round.line(i), score: game.score(for: i, in: round), inProgress: inProgress)
                     .frame(width: columnWidth)
             }
         }
@@ -192,7 +229,7 @@ struct Flip7Ledger: View {
     }
 
     @ViewBuilder
-    private func cell(_ line: Flip7Line, inProgress: Bool) -> some View {
+    private func cell(_ line: Flip7Line, score points: Int, inProgress: Bool) -> some View {
         switch line.state {
         case .bust:
             Text("Bust")
@@ -200,7 +237,7 @@ struct Flip7Ledger: View {
                 .foregroundStyle(.red)
         case .flipSeven:
             HStack(spacing: 4) {
-                score(line, inProgress: inProgress)
+                score(points, inProgress: inProgress)
                 Text("7")
                     .font(.caption2.weight(.heavy))
                     .foregroundStyle(.white)
@@ -210,12 +247,12 @@ struct Flip7Ledger: View {
                     .accessibilityLabel("Flip 7")
             }
         case .stayed, .flipping:
-            score(line, inProgress: inProgress)
+            score(points, inProgress: inProgress)
         }
     }
 
-    private func score(_ line: Flip7Line, inProgress: Bool) -> some View {
-        Text(line.score.formatted(.number.grouping(.never)))
+    private func score(_ points: Int, inProgress: Bool) -> some View {
+        Text(points.formatted(.number.grouping(.never)))
             .font(.subheadline)
             .monospacedDigit()
             .foregroundStyle(inProgress ? .tertiary : .primary)

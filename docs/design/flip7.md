@@ -1,7 +1,47 @@
 # Flip 7 module — design
 
 Status: **v1 implemented** (approved 2026-12-23; built on branch `modules/flip7`; plan in `docs/superpowers/plans/2026-12-23-flip7.md`). Mockup of the
-round sheet: [`flip7-mockups.html`](flip7-mockups.html) (option B was chosen).
+round sheet: [`flip7-mockups.html`](flip7-mockups.html) (option B was chosen). **v2** (same day, after
+Nathan's first games and an independent Opus review) changes the round sheet and some rules: see
+[v2 changes](#v2-changes-2026-12-23) below, which wins wherever the older sections disagree. Layout
+demo for v2: [`flip7-layouts.html`](flip7-layouts.html) (layout A was chosen).
+
+## v2 changes (2026-12-23)
+
+From play-testing ("I was hunting a lot for players, they kept reordering"; totals should be more
+prominent; a new round shouldn't need a tap each time) and the review findings:
+
+- **Rows in seat order, always.** The round sheet no longer starts left of the dealer, so rows never
+  move. The dealer has the star; the header reads "Bob deals · Cara flips first" and "to 200".
+- **Strip layout (A).** Each player is a compact row: name with dealer star and their cards as chips
+  (oldest give way to "…" on a long hand); their **game total in large type** with this round's points
+  under it; and Bust and Stay. While they are in, the round score is an **editable number field**
+  (showing the cards' score as its placeholder): type a called-out score and **Stay** (or Done) saves
+  it; leave it empty and Stay uses the cards (Nathan: "There shouldn't be a type button"). There is no
+  Type total sheet and no typed Flip 7 any more. A sideways strip of 44 pt card keys runs under the row
+  (0–12, +2…+10, ×2), with ⌫ fixed at its left. Stayed, bust and Flip 7 rows show the
+  state tag instead of the buttons and no strip. The grid is adaptive (min 340 pt per column), so
+  iPad, the Duo's inner screen and the Mac get two or more columns. The math line is gone (the round
+  points show the result).
+- **Rounds advance on their own.** "Play Round N" (or "Continue Round N") opens the sheet in play
+  mode. When the change that ends a round lands, the round is scored and the next is dealt; a green
+  banner "Round 4 scored. Cara deals." offers **Undo** for 6 seconds (undo restores that line and
+  removes the new round if nothing was entered in it). When someone wins, an orange winner banner
+  shows and no round is dealt. A tie at the target plays on. A round opened from the ledger only edits
+  that round. Closing the sheet discards an automatically dealt round that is still untouched.
+- **After a Flip 7 the round waits for the others.** A Flip 7 stops the flipping, but `isComplete`
+  is now "no line flipping": the others are entered as **cards-only** (cards, ⌫, Type, **Bust**, and
+  **Done** in place of Stay). Bust stays because the scorekeeper is often a step behind the table
+  (review I1). A duplicate number still offers Bust or Second Chance.
+- **Reopening a Flip 7 asks first** (it takes back the seventh number and the 15) (review I2).
+- **Delete Round**, with a confirmation, from a ledger row's context menu or the sheet's ⋯ menu
+  (review I3). The deal moves back a seat for the rounds after it.
+- **Zero bonus (National Parks deck).** A New Game toggle, default on, stored as
+  `Flip7Game.zeroBonus`: while a player holds the 0, every bonus card — each +N and the ×2 — is worth
+  one more point, added after doubling. 0, 5, 8, ×2, +4 scores 13 × 2 + 4 + 2 = 32. Typed totals are
+  taken as called. Nathan's description, 2026-12-23; the rule isn't in the published base rules.
+- Persistence is unit-tested (a game with rounds saved to an on-disk store and fetched in a fresh
+  context) (review I4); save failures are logged (`Logger`, category Flip7).
 
 ## Why
 
@@ -61,7 +101,7 @@ official rulebook PDF could not be read as text, so check it if it disagrees.
 - A player who flips a number they already have **busts** and scores 0 for the round, modifiers
   included. Second Chance cancels one duplicate: both cards are discarded and the player carries on.
 - The round ends when no one is still flipping, or **immediately** when a player has seven
-  different numbers (**Flip 7**).
+  different numbers (**Flip 7**). *(v2: the module still waits for the others' cards to be entered.)*
 - When a Flip 7 ends the round, players who were still flipping score what they hold.
 
 **Round score.**
@@ -237,7 +277,7 @@ A ledger in the style of Phase 10 and Uno's points-against view.
   - a **Flip 7** marker beside the score
 - **The open round** is the top row, labelled with its number and "playing", with partial scores greyed
   out. Tapping it reopens the sheet.
-- **The toolbar button** reads **New Round** (`plus`). It calls `startRound()` and opens the sheet.
+- **The toolbar button** reads **New Round** (`plus`) *(v2: **Play Round N**)*. It calls `startRound()` and opens the sheet.
   - While a round is open, it reads **Continue Round N** and opens that round instead.
   - It is disabled when the game is finished.
 - **Banners:**
@@ -246,7 +286,7 @@ A ledger in the style of Phase 10 and Uno's points-against view.
   - "Game over" with the winner, once finished
 - Tapping any finished round opens the same sheet for that round.
 
-### Round sheet (`Flip7RoundView`, option B)
+### Round sheet (`Flip7RoundView`, option B — v1; v2 replaced it with the strip layout above)
 
 Title "Round N", dealer subtitle, and a **Close** button. There is no Cancel, because every tap
 saves.

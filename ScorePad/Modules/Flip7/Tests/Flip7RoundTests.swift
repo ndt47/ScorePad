@@ -244,6 +244,32 @@ final class Flip7RoundTests: XCTestCase {
         XCTAssertEqual(l.typedTotal, 50)
     }
 
+    // MARK: - Stay with a typed score
+
+    func testStayWithTypedScoreSavesIt() {
+        var l = line(numbers(4, 9))
+        l.stay(typed: 30)
+        XCTAssertEqual(l.state, .stayed)
+        XCTAssertEqual(l.score, 30)
+        XCTAssertEqual(l.cards, numbers(4, 9))   // the cards are kept, the typed score wins
+    }
+
+    func testStayWithoutTypedScoreClearsAnEarlierOne() {
+        var l = line(numbers(4, 9))
+        l.setTyped(30, flipSeven: false)
+        l.reopen()
+        l.stay(typed: nil)
+        XCTAssertEqual(l.state, .stayed)
+        XCTAssertNil(l.typedTotal)
+        XCTAssertEqual(l.score, 13)
+    }
+
+    func testStayTypedScoreIsClamped() {
+        var l = Flip7Line()
+        l.stay(typed: 5000)
+        XCTAssertEqual(l.score, Flip7Line.maxTypedTotal)
+    }
+
     // MARK: - Zero bonus (National Parks deck)
 
     func testZeroBonusAddsOnePerBonusCardIncludingDouble() {

@@ -1,52 +1,56 @@
 import SwiftUI
 
-/// One player's card on the round sheet: their cards as chips, the score and how it was built,
-/// and — while they are still flipping — a pad of their own. Every rule lives in `Flip7Line`;
+/// One player's row on the round sheet: their game total, this round's points and cards, and —
+/// while they are still in — a sideways strip of card keys. Every rule lives in `Flip7Line`;
 /// this view only calls it through `change`.
 struct Flip7PlayerPad: View {
     let player: Int
     let name: String
+    let isDealer: Bool
     let line: Flip7Line
-    /// What the pad offers; `.cardsOnly` once someone else's Flip 7 has ended the round.
+    /// What the row offers; `.cardsOnly` once someone else's Flip 7 has stopped the flipping.
     let mode: Flip7EntryMode
+    /// This round's points, with the game's zero bonus applied.
+    let roundScore: Int
+    /// The game total through this round.
+    let total: Int
+    let isLeader: Bool
     let change: ((inout Flip7Line) -> Void) -> Void
 
     @State private var duplicate: Int?
-    @State private var typing = false
+    @State private var confirmingReopen = false
+    /// This round's score as typed into the row; Stay saves it. Empty means "use the cards".
+    @State private var typed: String
+    @FocusState private var typing: Bool
+
+    init(player: Int, name: String, isDealer: Bool, line: Flip7Line, mode: Flip7EntryMode,
+         roundScore: Int, total: Int, isLeader: Bool,
+         change: @escaping ((inout Flip7Line) -> Void) -> Void) {
+        self.player = player
+        self.name = name
+        self.isDealer = isDealer
+        self.line = line
+        self.mode = mode
+        self.roundScore = roundScore
+        self.total = total
+        self.isLeader = isLeader
+        self.change = change
+        _typed = State(initialValue: line.typedTotal.map(String.init) ?? "")
+    }
 
     private var color: Color { Flip7Style.playerColor(for: player) }
-    private var showsPad: Bool { mode != .locked }
-    private var roundEnded: Bool { mode == .cardsOnly }
+    private var isIn: Bool { mode != .locked }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header
-            // One fixed-height row for the cards and the arithmetic, so the keys never jump.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
-                    chips
-                    Spacer(minLength: 4)
-                    math
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    chips
-                    math
-                }
-            }
-            .frame(minHeight: 22)
-            if line.isTyped && line.state == .flipping {
-                typedNotice
-            }
-            if roundEnded {
-                Text("Round ended. Enter the cards \(name) holds; they count.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if showsPad {
-                keypad
+        VStack(alignment: .leading, spacing: 6) {
+            topRow
+            if isIn {
+                strip
             }
         }
-        .padding(12)
+        .padding(.vertical, 8)
+        .padding(.leading, 12)
+        .padding(.trailing, 10)
         .background(RoundedRectangle(cornerRadius: 12).fill(.background))
         .overlay(alignment: .leading) {
             UnevenRoundedRectangle(topLeadingRadius: 12, bottomLeadingRadius: 12)
@@ -62,56 +66,123 @@ struct Flip7PlayerPad: View {
         } message: {
             Text("A Second Chance discards the duplicate and \(name) keeps flipping.")
         }
-        .sheet(isPresented: $typing) {
-            Flip7TypedTotalView(name: name,
-                                initial: line.typedTotal ?? (line.cards.isEmpty ? nil : line.cardScore),
-                                initialFlipSeven: line.state == .flipSeven,
-                                allowsFlipSeven: !roundEnded) { total, flipSeven in
-                change { $0.setTyped(total, flipSeven: flipSeven) }
+        .confirmationDialog("Reopen \(name)'s Flip 7?", isPresented: $confirmingReopen,
+                            titleVisibility: .visible) {
+            Button("Reopen", role: .destructive) { change { $0.reopen() } }
+        } message: {
+            Text(line.isTyped
+                 ? "The round opens again for everyone."
+                 : "This takes back \(name)'s last number and the 15-point bonus, and the round opens again for everyone.")
+        }
+        .onChange(of: line.typedTotal) { _, newValue in
+            typed = newValue.map(String.init) ?? ""
+        }
+    }
+
+    /// The typed score, if it says something the cards don't.
+    private var typedValue: Int? {
+        guard let value = Int(typed.trimmingCharacters(in: .whitespaces)) else { return nil }
+        return value == roundScore && !line.isTyped ? nil : value
+    }
+
+    // MARK: - Top row
+
+    private var topRow: some View {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 4) {
+                    Text(name)
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                    if isDealer {
+                        DealerBadge()
+                    }
+                }
+                cards
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // The numbers and buttons always keep their size; the name and cards give way.
+            scores
+                .fixedSize()
+            // A fixed width, so every row's total lines up in one column.
+            actions
+                .frame(width: Self.actionsWidth, alignment: .trailing)
+        }
+    }
+
+    /// The game total, large, with this round's points under it: a field while the player is in,
+    /// showing the cards' score until something is typed over it.
+    private var scores: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text(total.formatted(.number.grouping(.never)))
+                .font(.title2.weight(.bold).monospacedDigit())
+                .foregroundStyle(isLeader ? color : .primary)
+                .accessibilityLabel("Total \(total)")
+            if isIn {
+                TextField("Round score", text: $typed, prompt: Text("\(roundScore)"))
+#if os(iOS)
+                    .keyboardType(.numberPad)
+#endif
+                    .focused($typing)
+                    .multilineTextAlignment(.trailing)
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .frame(width: 58)
+                    .background(RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.12)))
+                    .overlay(RoundedRectangle(cornerRadius: 6)
+                        .strokeBorder(typing ? Color.accentColor : .clear, lineWidth: 1.5))
+                    .accessibilityLabel("\(name)'s round score")
+            } else {
+                Text(line.state == .bust ? "bust" : "+\(roundScore)")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(line.state == .bust ? .red : .primary)
             }
         }
     }
 
-    // MARK: - Header
-
-    private var header: some View {
-        HStack(alignment: .center, spacing: 8) {
-            Circle().fill(color).frame(width: 10, height: 10)
-            Text(name)
-                .fontWeight(.semibold)
-                .lineLimit(1)
-                .layoutPriority(1)
-            Spacer(minLength: 4)
-            Text(line.score.formatted(.number.grouping(.never)))
-                .font(.headline.monospacedDigit())
-                .foregroundStyle(line.state == .flipping ? .secondary : .primary)
+    @ViewBuilder
+    private var actions: some View {
+        switch mode {
+        case .full, .cardsOnly:
+            HStack(spacing: 5) {
+                Button("Bust") {
+                    typing = false
+                    change { $0.bust(on: nil) }
+                }
+                    .buttonStyle(Flip7KeyStyle(fill: .red, text: .white, height: 36))
+                    .frame(width: 54)
+                Button {
+                    // Stay saves what was typed into the score field, if anything.
+                    let value = typedValue
+                    typing = false
+                    change { $0.stay(typed: value) }
+                } label: {
+                    // After someone else's Flip 7, the player's cards are banked: "Done".
+                    Label(mode == .full ? "Stay" : "Done", systemImage: "checkmark")
+                        .labelStyle(.titleAndIcon)
+                }
+                .buttonStyle(Flip7KeyStyle(fill: .accentColor, text: .white, height: 36))
+                .frame(width: 74)
+            }
+        case .locked:
             Button {
-                change { $0.reopen() }
+                if line.state == .flipSeven {
+                    confirmingReopen = true
+                } else {
+                    change { $0.reopen() }
+                }
             } label: {
-                Flip7StateTag(state: line.state, roundEnded: roundEnded)
+                Flip7StateTag(state: line.state)
             }
             .buttonStyle(.plain)
-            // A plain flipping tag isn't a control; a "counts" tag stays full colour.
-            .disabled(line.state == .flipping && !roundEnded)
-            .allowsHitTesting(line.state != .flipping)
-            .accessibilityHidden(line.state == .flipping && !roundEnded)
-            .accessibilityHint(line.state == .flipping ? "" : "Reopens \(name)'s cards")
+            .accessibilityHint("Reopens \(name)'s cards")
         }
     }
 
     @ViewBuilder
-    private var math: some View {
-        if line.state != .bust, let math = line.mathDescription {
-            Text(math)
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .fixedSize()
-        }
-    }
-
-    @ViewBuilder
-    private var chips: some View {
+    private var cards: some View {
         if line.state == .bust {
             Text(line.bustNumber.map { "busted on \($0)" } ?? "busted")
                 .font(.caption.italic())
@@ -125,80 +196,75 @@ struct Flip7PlayerPad: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
         } else {
-            Flip7ChipRow(cards: line.cards)
-        }
-    }
-
-    private var typedNotice: some View {
-        HStack {
-            Text("Typed total \(line.typedTotal ?? 0) replaces the cards.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Button("Clear") { change { $0.clearTyped() } }
-                .font(.caption)
-        }
-    }
-
-    // MARK: - Keypad
-
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 5), count: 7)
-
-    private var keypad: some View {
-        VStack(spacing: 5) {
-            LazyVGrid(columns: columns, spacing: 5) {
-                // Ids are the cards, not their values: number 2 and +2 must stay distinct keys.
-                ForEach(Flip7Card.numbers.map(Flip7Card.number), id: \.self) { card in
-                    key(card, held: line.cards.contains(card))
-                }
-                Button {
-                    change { $0.removeLast() }
-                } label: {
-                    Image(systemName: "delete.left")
-                        .frame(maxWidth: .infinity, minHeight: 34)
-                }
-                .buttonStyle(Flip7KeyStyle(fill: Color.secondary.opacity(0.12)))
-                .disabled(line.cards.isEmpty)
-                .accessibilityLabel("Remove last card")
-
-                ForEach(Flip7Card.plusValues.map(Flip7Card.plus), id: \.self) { card in
-                    key(card, held: line.cards.contains(card))
-                }
-                key(.double, held: line.hasDouble)
-            }
-            HStack(spacing: 5) {
-                if mode == .full {
-                    Button("Bust") { change { $0.bust(on: nil) } }
-                        .buttonStyle(Flip7KeyStyle(fill: .red, text: .white))
-                }
-                Button("Type total") { typing = true }
-                    .buttonStyle(Flip7KeyStyle(fill: Color.secondary.opacity(0.12)))
-                if mode == .full {
-                    Button {
-                        change { $0.stay() }
-                    } label: {
-                        Label("Stay", systemImage: "checkmark")
+            // As many cards as fit, newest kept: older ones give way to "…".
+            ViewThatFits(in: .horizontal) {
+                ForEach(Set([line.cards.count, 6, 4, 2].filter { $0 <= line.cards.count }).sorted(by: >), id: \.self) { shown in
+                    HStack(spacing: 3) {
+                        if shown < line.cards.count {
+                            Text("…").font(.caption2).foregroundStyle(.secondary)
+                        }
+                        Flip7ChipRow(cards: Array(line.cards.suffix(shown)))
                     }
-                    .buttonStyle(Flip7KeyStyle(fill: .accentColor, text: .white))
                 }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(line.cards.map(\.accessibilityName).joined(separator: ", "))
+        }
+    }
+
+    // MARK: - Card strip
+
+    private var strip: some View {
+        HStack(spacing: 5) {
+            Button {
+                change { $0.removeLast() }
+            } label: {
+                Image(systemName: "delete.left")
+            }
+            .buttonStyle(Flip7KeyStyle(fill: Color.secondary.opacity(0.12), height: Self.keySize))
+            .frame(width: 40)
+            .disabled(line.cards.isEmpty)
+            .accessibilityLabel("Remove last card")
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 5) {
+                    // Ids are the cards, not their values: number 2 and +2 must stay distinct keys.
+                    ForEach(Self.stripCards, id: \.self) { card in
+                        key(card)
+                    }
+                }
+                .padding(.vertical, 1)
             }
         }
     }
 
-    private func key(_ card: Flip7Card, held: Bool) -> some View {
-        Button {
+    static let keySize: CGFloat = 44
+    private static let actionsWidth: CGFloat = 133
+    private static let stripCards: [Flip7Card] =
+        Flip7Card.numbers.map(Flip7Card.number) + Flip7Card.plusValues.map(Flip7Card.plus) + [.double]
+
+    private func held(_ card: Flip7Card) -> Bool {
+        card == .double ? line.hasDouble : line.cards.contains(card)
+    }
+
+    private func key(_ card: Flip7Card) -> some View {
+        let held = held(card)
+        return Button {
             var result = Flip7AddResult.added
             change { result = $0.add(card) }
-            // After someone else's Flip 7 the round is over, so a duplicate can't bust anyone.
-            if result == .duplicate, mode == .full, case .number(let n) = card {
+            // Also after someone else's Flip 7: the duplicate may have come before it.
+            if result == .duplicate, case .number(let n) = card {
                 duplicate = n
             }
         } label: {
             Text(card.label)
                 .font(.body.weight(.semibold).monospacedDigit())
-                .frame(maxWidth: .infinity, minHeight: 34)
         }
         .buttonStyle(Flip7KeyStyle(fill: keyFill(card, held: held),
-                                   text: held && card.isNumber ? .secondary : .primary))
+                                   text: held && card.isNumber ? .secondary : .primary,
+                                   height: Self.keySize,
+                                   outlined: held && card.isNumber))
+        .frame(width: Self.keySize)
         .accessibilityLabel(card.accessibilityName)
         .accessibilityValue(held ? "held" : "")
     }
@@ -255,85 +321,27 @@ struct Flip7ChipRow: View {
 struct Flip7KeyStyle: ButtonStyle {
     var fill: Color
     var text: Color = .primary
+    var height: CGFloat = 44
+    /// A held number: drawn hollow, so it reads as already taken.
+    var outlined = false
+
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 34)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, minHeight: height)
             .foregroundStyle(text)
-            .background(RoundedRectangle(cornerRadius: 7).fill(fill))
-            .opacity(configuration.isPressed ? 0.6 : 1)
+            .background(RoundedRectangle(cornerRadius: 8).fill(fill))
+            .overlay {
+                if outlined {
+                    RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary.opacity(0.6), lineWidth: 1.5)
+                }
+            }
+            .opacity(configuration.isPressed ? 0.6 : (isEnabled ? 1 : 0.35))
             .contentShape(Rectangle())
-    }
-}
-
-/// Enter a player's round score as called out, instead of their cards.
-struct Flip7TypedTotalView: View {
-    let name: String
-    let allowsFlipSeven: Bool
-    let onSave: (Int, Bool) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var text: String
-    @State private var flipSeven = false
-    @FocusState private var focused: Bool
-
-    init(name: String, initial: Int?, initialFlipSeven: Bool, allowsFlipSeven: Bool,
-         onSave: @escaping (Int, Bool) -> Void) {
-        self.name = name
-        self.allowsFlipSeven = allowsFlipSeven
-        self.onSave = onSave
-        self._text = State(initialValue: initial.map(String.init) ?? "")
-        self._flipSeven = State(initialValue: initialFlipSeven && allowsFlipSeven)
-    }
-
-    private var value: Int? { Int(text.trimmingCharacters(in: .whitespaces)) }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField("Points", text: $text)
-#if os(iOS)
-                        .keyboardType(.numberPad)
-#endif
-                        .focused($focused)
-                } footer: {
-                    Text("The whole round score as called out, including any Flip 7 bonus.")
-                }
-                Section {
-                    Picker("Ended", selection: $flipSeven) {
-                        Text("Stayed").tag(false)
-                        Text("Flip 7").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .disabled(!allowsFlipSeven)
-                } footer: {
-                    if !allowsFlipSeven {
-                        Text("Someone else already has this round's Flip 7.")
-                    }
-                }
-            }
-#if os(macOS)
-            .formStyle(.grouped)
-#endif
-            .navigationTitle("\(name)'s Total")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        guard let value else { return }
-                        onSave(value, flipSeven)
-                        dismiss()
-                    }
-                    .disabled(value == nil)
-                }
-            }
-            .onAppear { focused = true }
-        }
-        .presentationDetents([.medium])
     }
 }
 
@@ -356,10 +364,12 @@ extension Flip7Card {
     let game = Flip7Game.mock
     let round = game.rounds.last!
     return ScrollView {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             ForEach(0..<4, id: \.self) { i in
-                Flip7PlayerPad(player: i, name: game.players[i].cachedName, line: round.line(i),
-                               mode: round.entryMode(for: i)) { _ in }
+                Flip7PlayerPad(player: i, name: game.players[i].cachedName, isDealer: i == 2,
+                               line: round.line(i), mode: round.entryMode(for: i),
+                               roundScore: game.score(for: i, in: round),
+                               total: game.total(for: i, throughRound: 3), isLeader: i == 0) { _ in }
             }
         }
         .padding()

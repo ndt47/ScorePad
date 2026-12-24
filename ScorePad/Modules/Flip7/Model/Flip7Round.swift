@@ -163,6 +163,17 @@ struct Flip7Line: Codable, Equatable {
         state = .stayed
     }
 
+    /// Stay with the round score typed into the row, or with the cards when nothing is typed
+    /// (dropping any total typed earlier).
+    mutating func stay(typed total: Int?) {
+        if let total {
+            setTyped(total, flipSeven: false)
+        } else {
+            typedTotal = nil
+            stay()
+        }
+    }
+
     /// Back to flipping, e.g. to correct a stay or a bust. A Flip 7 made from cards gives back
     /// its seventh number, so the line can't bank the bonus without seven numbers being entered.
     mutating func reopen() {
