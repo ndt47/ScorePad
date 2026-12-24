@@ -165,6 +165,7 @@ struct Flip7PlayerPad: View {
                 }
                 .buttonStyle(Flip7KeyStyle(fill: .accentColor, text: .white, height: 36))
                 .frame(width: 74)
+                .accessibilityLabel(mode == .full ? "Stay" : "Done")
             }
         case .locked:
             Button {

@@ -71,8 +71,9 @@ struct Flip7RoundView: View {
                             // Seat order, every round: rows never move, so players are easy to find.
                             ForEach(game.players.indices, id: \.self) { player in
                                 row(player, in: round)
-                                    // A fresh row per round, so a half-typed score never carries over.
-                                    .id(round.id)
+                                    // A fresh row per round (one id per row), so a half-typed score
+                                    // never carries over.
+                                    .id("\(round.id)-\(player)")
                             }
                         }
                     }

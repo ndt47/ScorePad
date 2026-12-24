@@ -31,8 +31,7 @@ struct Flip7GameView: View {
                             if let open = game.openRound, let number = game.roundNumber(of: open.id) {
                                 Text("Continue Round \(number)")
                             } else {
-                                Label("Play Round \(game.rounds.count + 1)", systemImage: "play.fill")
-                                    .labelStyle(.titleAndIcon)
+                                Text("Play Round \(game.rounds.count + 1)")
                             }
                         }
                         .disabled(game.isFinished)
