@@ -47,8 +47,9 @@ enum Flip7AddResult: Equatable {
 enum Flip7EntryMode: Equatable {
     /// Cards, Stay, Bust and Type total.
     case full
-    /// Someone else's Flip 7 ended the round: the cards this player holds still count and can be
-    /// entered, but they can no longer stay or bust.
+    /// Someone else's Flip 7 stopped the flipping: the cards this player holds still count. Enter
+    /// them, then mark the player done (a stay) — or bust, if they had busted before the Flip 7
+    /// was entered.
     case cardsOnly
     /// Stayed, bust or Flip 7: reopen the line to change it.
     case locked
@@ -79,20 +80,33 @@ struct Flip7Line: Codable, Equatable {
     var isTyped: Bool { typedTotal != nil }
     var hasSevenNumbers: Bool { numbers.count >= Flip7Card.flipSevenCount }
 
+    /// The National Parks deck's 0: while a player holds it, every bonus card (+2…+10 and ×2)
+    /// is worth one more point, added like a modifier (never doubled).
+    func zeroBonusPoints(_ zeroBonus: Bool) -> Int {
+        guard zeroBonus, numbers.contains(0) else { return 0 }
+        return modifiers.count + (hasDouble ? 1 : 0)
+    }
+
     /// Numbers (doubled by ×2), then modifiers, then the Flip 7 bonus — the publisher's order.
-    var cardScore: Int {
+    func cardScore(zeroBonus: Bool) -> Int {
         numberSum * (hasDouble ? 2 : 1)
             + modifiers.reduce(0, +)
+            + zeroBonusPoints(zeroBonus)
             + (hasSevenNumbers ? Flip7Card.flipSevenBonus : 0)
     }
 
-    var score: Int {
+    func score(zeroBonus: Bool) -> Int {
         if state == .bust { return 0 }
-        return typedTotal ?? cardScore
+        return typedTotal ?? cardScore(zeroBonus: zeroBonus)
     }
 
+    /// Standard rules (no zero bonus).
+    var cardScore: Int { cardScore(zeroBonus: false) }
+    var score: Int { score(zeroBonus: false) }
+    var mathDescription: String? { mathDescription(zeroBonus: false) }
+
     /// How the score was built, e.g. "31 ×2 = 62 +4 = 66". Nil for typed or empty lines.
-    var mathDescription: String? {
+    func mathDescription(zeroBonus: Bool) -> String? {
         guard !isTyped, !cards.isEmpty else { return nil }
         var text = "\(numberSum)"
         var running = numberSum
@@ -100,7 +114,8 @@ struct Flip7Line: Codable, Equatable {
             running *= 2
             text += " ×2 = \(running)"
         }
-        let extras = modifiers + (hasSevenNumbers ? [Flip7Card.flipSevenBonus] : [])
+        let bonus = zeroBonusPoints(zeroBonus)
+        let extras = modifiers + (bonus > 0 ? [bonus] : []) + (hasSevenNumbers ? [Flip7Card.flipSevenBonus] : [])
         guard !extras.isEmpty else { return text }
         for value in extras {
             running += value
@@ -186,9 +201,15 @@ struct Flip7Round: Codable, Identifiable, Equatable {
         lines.firstIndex { $0.state == .flipSeven }
     }
 
-    /// Over when someone has a Flip 7, or when no one is still flipping.
+    /// Over when no one is still flipping. A Flip 7 stops the flipping, but the round waits for
+    /// everyone else's cards to be entered and marked done.
     var isComplete: Bool {
-        flipSevenIndex != nil || !lines.contains { $0.state == .flipping }
+        !lines.contains { $0.state == .flipping }
+    }
+
+    /// Nothing entered for anyone yet.
+    var isUntouched: Bool {
+        lines.allSatisfy { $0 == Flip7Line() }
     }
 
     /// `player`'s line; a seat with no line (a damaged round) counts as an empty stay.
@@ -196,8 +217,8 @@ struct Flip7Round: Codable, Identifiable, Equatable {
         lines.indices.contains(player) ? lines[player] : Flip7Line(state: .stayed)
     }
 
-    func score(for player: Int) -> Int {
-        line(player).score
+    func score(for player: Int, zeroBonus: Bool = false) -> Int {
+        line(player).score(zeroBonus: zeroBonus)
     }
 
     func entryMode(for player: Int) -> Flip7EntryMode {

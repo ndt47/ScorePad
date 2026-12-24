@@ -172,12 +172,26 @@ final class Flip7RoundTests: XCTestCase {
         XCTAssertFalse(Flip7Round(playerCount: 3).isComplete)
     }
 
-    func testFlipSevenCompletesRoundAndFlippingPlayersScoreCards() {
-        let r = round([line(numbers(5, 6)), line(numbers(0, 1, 2, 3, 4, 5, 6))])
-        XCTAssertTrue(r.isComplete)
+    func testFlipSevenRoundWaitsForTheOthersCards() {
+        // A Flip 7 ends the flipping, but the round is only over once everyone still in has had
+        // their cards entered and marked done (stay), or busted.
+        var r = round([line(numbers(5, 6)), line(numbers(0, 1, 2, 3, 4, 5, 6))])
         XCTAssertEqual(r.flipSevenIndex, 1)
+        XCTAssertFalse(r.isComplete)
         XCTAssertEqual(r.score(for: 0), 11)
         XCTAssertEqual(r.score(for: 1), 36)
+        r.apply(player: 0) { $0.stay() }
+        XCTAssertTrue(r.isComplete)
+    }
+
+    func testCardsOnlyPlayerCanStillBust() {
+        // The scorekeeper is a step behind: the bust happened before the Flip 7 was entered.
+        var r = round([line(numbers(3, 8, 11)), line(numbers(0, 1, 2, 3, 4, 5, 6))])
+        XCTAssertEqual(r.entryMode(for: 0), .cardsOnly)
+        r.apply(player: 0) { $0.bust(on: 8) }
+        XCTAssertEqual(r.score(for: 0), 0)
+        XCTAssertEqual(r.line(0).state, .bust)
+        XCTAssertTrue(r.isComplete)
     }
 
     func testAllTypedRoundCompletes() {
@@ -198,8 +212,8 @@ final class Flip7RoundTests: XCTestCase {
 
     func testEntryModes() {
         var r = round([line(numbers(0, 1, 2, 3, 4, 5, 6)), line(numbers(5)), stayed(numbers(4))])
-        // Someone else's Flip 7 ended the round: a player still flipping can still have the cards
-        // they hold entered, but can't stay or bust any more.
+        // Someone else's Flip 7 ended the flipping: a player still in has the cards they hold
+        // entered, then is marked done (or bust).
         XCTAssertEqual(r.entryMode(for: 1), .cardsOnly)
         XCTAssertEqual(r.entryMode(for: 0), .locked)
         XCTAssertEqual(r.entryMode(for: 2), .locked)
@@ -228,6 +242,44 @@ final class Flip7RoundTests: XCTestCase {
         l.reopen()
         XCTAssertEqual(l.state, .flipping)
         XCTAssertEqual(l.typedTotal, 50)
+    }
+
+    // MARK: - Zero bonus (National Parks deck)
+
+    func testZeroBonusAddsOnePerBonusCardIncludingDouble() {
+        let l = line(numbers(0, 5, 8) + [.double, .plus(4)])
+        XCTAssertEqual(l.score(zeroBonus: false), 30)
+        XCTAssertEqual(l.score(zeroBonus: true), 32)    // 13 ×2 + 4 + 1 + 1
+    }
+
+    func testZeroBonusNeedsTheZero() {
+        let l = line(numbers(5, 8) + [.double, .plus(4)])
+        XCTAssertEqual(l.score(zeroBonus: true), 30)
+    }
+
+    func testZeroBonusWithFlipSevenAndBust() {
+        let seven = line([.plus(10)] + numbers(0, 1, 2, 3, 4, 5, 6))  // the 7th number locks the line
+        XCTAssertEqual(seven.score(zeroBonus: true), 21 + 10 + 15 + 1)
+        var bust = line(numbers(0) + [.plus(6)])
+        bust.bust(on: 0)
+        XCTAssertEqual(bust.score(zeroBonus: true), 0)
+    }
+
+    func testZeroBonusIgnoresTypedTotal() {
+        var l = line(numbers(0) + [.plus(6)])
+        l.setTyped(20, flipSeven: false)
+        XCTAssertEqual(l.score(zeroBonus: true), 20)
+    }
+
+    func testRoundScoreWithZeroBonus() {
+        let r = round([stayed(numbers(0) + [.plus(2)])])
+        XCTAssertEqual(r.score(for: 0, zeroBonus: true), 3)
+        XCTAssertEqual(r.score(for: 0, zeroBonus: false), 2)
+    }
+
+    func testMathDescriptionShowsZeroBonus() {
+        let l = line(numbers(0, 5, 8) + [.double, .plus(4)])
+        XCTAssertEqual(l.mathDescription(zeroBonus: true), "13 ×2 = 26 +4 +2 = 32")
     }
 
     func testLineAccessIsBoundsSafe() {

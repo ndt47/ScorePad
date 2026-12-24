@@ -11,17 +11,21 @@ final class Flip7Game: ObservableObject, Identifiable {
     var players: [PlayerRef] = []
     var targetScore: Int = 200
     var startingDealerIndex: Int = 0
+    /// National Parks deck: holding the 0 makes each bonus card worth one more.
+    var zeroBonus: Bool = false
     var rounds: [Flip7Round] = []
 
     init(players: [PlayerRef],
          targetScore: Int = Flip7Game.defaultTargetScore,
-         startingDealerIndex: Int = 0) {
+         startingDealerIndex: Int = 0,
+         zeroBonus: Bool = false) {
         self.id = UUID()
         self.dateCreated = .now
         self.lastModified = .now
         self.players = players
         self.targetScore = targetScore
         self.startingDealerIndex = startingDealerIndex
+        self.zeroBonus = zeroBonus
         self.rounds = []
     }
 
@@ -63,12 +67,20 @@ final class Flip7Game: ObservableObject, Identifiable {
     // MARK: - Scores
 
     func score(for player: Int, in round: Flip7Round) -> Int {
-        round.score(for: player)
+        round.score(for: player, zeroBonus: zeroBonus)
     }
 
     /// Completed rounds only: a round still being played never counts.
     func cumulativeScore(for player: Int) -> Int {
-        completedRounds.reduce(0) { $0 + $1.score(for: player) }
+        completedRounds.reduce(0) { $0 + score(for: player, in: $1) }
+    }
+
+    /// The running total shown beside a round: completed rounds before it, plus the round itself
+    /// as it stands (counted even while it is still being played).
+    func total(for player: Int, throughRound index: Int) -> Int {
+        guard rounds.indices.contains(index) else { return cumulativeScore(for: player) }
+        let before = rounds[..<index].filter(\.isComplete).reduce(0) { $0 + score(for: player, in: $1) }
+        return before + score(for: player, in: rounds[index])
     }
 
     /// The players on the highest total.
@@ -126,6 +138,15 @@ final class Flip7Game: ObservableObject, Identifiable {
         lastModified = .now
     }
 
+    /// Removes the open round if nothing has been entered in it, e.g. one started automatically
+    /// when the last round ended and then left unplayed. Returns whether it removed one.
+    @discardableResult
+    func discardUntouchedOpenRound() -> Bool {
+        guard let open = openRound, open.isUntouched else { return false }
+        deleteRound(id: open.id)
+        return true
+    }
+
     func deleteRound(id: UUID) {
         rounds.removeAll { $0.id == id }
         lastModified = .now
@@ -154,7 +175,7 @@ extension Flip7Game {
         let rounds: [[Flip7Line]] = [
             [line(n(4, 11, 6) + [.plus(6)]), line(n(9, 12), .bust, bust: 9), typed(23), line(n(10, 8, 5))],
             [line(n(12, 3)), line(n(0, 1, 2, 3, 5, 7, 12), .flipSeven), line(n(11, 6, 4) + [.double]),
-             line(n(7, 9), .flipping)],
+             line(n(7, 9))],
             [typed(18), line(n(10, 2, 9) + [.plus(10)]), line(n(6), .bust, bust: 6), line(n(12, 11, 1))],
             [line(n(3, 7, 9, 12) + [.double, .plus(4)]), line(n(5, 11), .flipping),
              line(n(8, 2), .bust, bust: 8), typed(41)],

@@ -30,6 +30,55 @@ final class Flip7GameTests: XCTestCase {
         XCTAssertEqual(g.completedRounds.count, 1)
     }
 
+    func testRunningTotalIncludesTheRoundShown() {
+        let g = game()
+        play(g, [10, 20, 30])
+        let open = g.startRound()!
+        g.update(round: open.id, player: 0) { _ = $0.add(.number(7)) }
+        XCTAssertEqual(g.total(for: 0, throughRound: 1), 17)
+        XCTAssertEqual(g.total(for: 0, throughRound: 0), 10)
+        XCTAssertEqual(g.total(for: 1, throughRound: 1), 20)
+    }
+
+    func testZeroBonusSettingAppliesToTotals() {
+        let g = game(players: 1)
+        g.zeroBonus = true
+        let r = g.startRound()!
+        g.update(round: r.id, player: 0) { line in
+            _ = line.add(.number(0)); _ = line.add(.number(9)); _ = line.add(.plus(4)); line.stay()
+        }
+        XCTAssertEqual(g.cumulativeScore(for: 0), 14)
+        XCTAssertEqual(g.score(for: 0, in: g.rounds[0]), 14)
+        g.zeroBonus = false
+        XCTAssertEqual(g.cumulativeScore(for: 0), 13)
+    }
+
+    func testFlipSevenRoundCountsOnceEveryoneIsDone() {
+        let g = game(players: 2)
+        let r = g.startRound()!
+        g.update(round: r.id, player: 0) { line in (0...6).forEach { _ = line.add(.number($0)) } }
+        g.update(round: r.id, player: 1) { _ = $0.add(.number(9)) }
+        XCTAssertNotNil(g.openRound)
+        XCTAssertEqual(g.cumulativeScore(for: 0), 0)
+        g.update(round: r.id, player: 1) { $0.stay() }
+        XCTAssertNil(g.openRound)
+        XCTAssertEqual(g.cumulativeScore(for: 0), 36)
+        XCTAssertEqual(g.cumulativeScore(for: 1), 9)
+    }
+
+    func testDiscardUntouchedOpenRound() {
+        let g = game()
+        play(g, [10, 20, 30])
+        g.startRound()
+        XCTAssertTrue(g.discardUntouchedOpenRound())
+        XCTAssertEqual(g.rounds.count, 1)
+        // A round with anything entered stays.
+        let r = g.startRound()!
+        g.update(round: r.id, player: 1) { _ = $0.add(.plus(2)) }
+        XCTAssertFalse(g.discardUntouchedOpenRound())
+        XCTAssertEqual(g.rounds.count, 2)
+    }
+
     // MARK: - Dealer
 
     func testDealerRotatesPerRoundAndOpenRoundKeepsDealer() {
