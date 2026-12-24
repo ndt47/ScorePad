@@ -196,6 +196,40 @@ final class Flip7RoundTests: XCTestCase {
         XCTAssertEqual(r.lines[1].state, .flipping)
     }
 
+    func testEntryModes() {
+        var r = round([line(numbers(0, 1, 2, 3, 4, 5, 6)), line(numbers(5)), stayed(numbers(4))])
+        // Someone else's Flip 7 ended the round: a player still flipping can still have the cards
+        // they hold entered, but can't stay or bust any more.
+        XCTAssertEqual(r.entryMode(for: 1), .cardsOnly)
+        XCTAssertEqual(r.entryMode(for: 0), .locked)
+        XCTAssertEqual(r.entryMode(for: 2), .locked)
+        r.lines[0].removeLast()
+        XCTAssertEqual(r.entryMode(for: 1), .full)
+    }
+
+    func testFlippingLineTakesCardsAfterAnotherFlipSeven() {
+        var r = round([line(numbers(0, 1, 2, 3, 4, 5, 6)), line(numbers(5))])
+        r.apply(player: 1) { _ = $0.add(.number(9)) }
+        r.apply(player: 1) { _ = $0.add(.plus(4)) }
+        XCTAssertEqual(r.score(for: 1), 18)
+    }
+
+    func testReopenFlipSevenDropsSeventhNumber() {
+        var l = line(numbers(0, 1, 2, 3, 4, 5, 6) )
+        l.reopen()
+        XCTAssertEqual(l.state, .flipping)
+        XCTAssertEqual(l.numbers, [0, 1, 2, 3, 4, 5])
+        XCTAssertEqual(l.score, 15)
+    }
+
+    func testReopenTypedFlipSevenKeepsTotal() {
+        var l = Flip7Line()
+        l.setTyped(50, flipSeven: true)
+        l.reopen()
+        XCTAssertEqual(l.state, .flipping)
+        XCTAssertEqual(l.typedTotal, 50)
+    }
+
     func testLineAccessIsBoundsSafe() {
         let r = round([stayed(numbers(4))])
         XCTAssertEqual(r.score(for: 3), 0)

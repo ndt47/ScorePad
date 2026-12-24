@@ -6,6 +6,7 @@ import SwiftUI
 struct Flip7RoundView: View {
     @EnvironmentObject var game: Flip7Game
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     let roundID: UUID
@@ -49,10 +50,12 @@ struct Flip7RoundView: View {
                                     player: player,
                                     name: name(player),
                                     line: round.line(player),
-                                    roundEnded: round.flipSevenIndex.map { $0 != player } ?? false,
-                                    flipSevenTaken: round.flipSevenIndex.map { $0 != player } ?? false
+                                    mode: round.entryMode(for: player)
                                 ) { change in
                                     game.update(round: roundID, player: player, change)
+                                    // Save each tap now rather than at the next autosave, so a
+                                    // crash or a force-quit mid-round can't drop the last cards.
+                                    try? modelContext.save()
                                 }
                             }
                         }

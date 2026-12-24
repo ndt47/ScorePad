@@ -43,6 +43,17 @@ enum Flip7AddResult: Equatable {
     case locked
 }
 
+/// What a player's pad offers.
+enum Flip7EntryMode: Equatable {
+    /// Cards, Stay, Bust and Type total.
+    case full
+    /// Someone else's Flip 7 ended the round: the cards this player holds still count and can be
+    /// entered, but they can no longer stay or bust.
+    case cardsOnly
+    /// Stayed, bust or Flip 7: reopen the line to change it.
+    case locked
+}
+
 /// One player's part of one round: the cards they hold, in the order entered, or a typed total.
 /// The score is always derived.
 struct Flip7Line: Codable, Equatable {
@@ -137,8 +148,13 @@ struct Flip7Line: Codable, Equatable {
         state = .stayed
     }
 
-    /// Back to flipping, e.g. to correct a stay or a bust.
+    /// Back to flipping, e.g. to correct a stay or a bust. A Flip 7 made from cards gives back
+    /// its seventh number, so the line can't bank the bonus without seven numbers being entered.
     mutating func reopen() {
+        if state == .flipSeven && !isTyped,
+           let last = cards.lastIndex(where: { if case .number = $0 { true } else { false } }) {
+            cards.remove(at: last)
+        }
         state = .flipping
         bustNumber = nil
     }
@@ -182,6 +198,12 @@ struct Flip7Round: Codable, Identifiable, Equatable {
 
     func score(for player: Int) -> Int {
         line(player).score
+    }
+
+    func entryMode(for player: Int) -> Flip7EntryMode {
+        guard line(player).state == .flipping else { return .locked }
+        if let winner = flipSevenIndex, winner != player { return .cardsOnly }
+        return .full
     }
 
     /// Changes `player`'s line, refusing a second Flip 7: only one player can end the round.

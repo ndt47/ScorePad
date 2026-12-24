@@ -22,7 +22,8 @@ struct Flip7GameView: View {
                             }
                         } label: {
                             if let open = game.openRound, let number = game.roundNumber(of: open.id) {
-                                Label("Continue Round \(number)", systemImage: "play.fill")
+                                // Spelled out: an icon alone doesn't say a round is waiting.
+                                Text("Continue Round \(number)")
                             } else {
                                 Label("New Round", systemImage: "plus")
                             }
@@ -49,7 +50,7 @@ struct Flip7Ledger: View {
     @EnvironmentObject var game: Flip7Game
     var onSelectRound: (Flip7Round) -> Void
 
-    private let labelWidth: CGFloat = 52
+    private let labelWidth: CGFloat = 64
     private let columnWidth: CGFloat = 84
 
     var body: some View {
@@ -171,7 +172,7 @@ struct Flip7Ledger: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 if inProgress {
-                    Text("in progress")
+                    Text("playing")
                         .font(.caption2)
                         .foregroundStyle(.orange)
                         .lineLimit(1)

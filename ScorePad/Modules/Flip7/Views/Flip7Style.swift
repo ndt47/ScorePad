@@ -28,6 +28,12 @@ enum Flip7Style {
 /// A small capsule marking how a player's round ended.
 struct Flip7StateTag: View {
     let state: Flip7LineState
+    /// Someone else's Flip 7 ended the round, so a player still flipping banks their cards.
+    var roundEnded = false
+
+    private var shownState: Flip7LineState {
+        state == .flipping && roundEnded ? .stayed : state
+    }
 
     var body: some View {
         Text(title)
@@ -39,6 +45,7 @@ struct Flip7StateTag: View {
     }
 
     private var title: String {
+        if state == .flipping && roundEnded { return "✓ counts" }
         switch state {
         case .flipping: return "flipping"
         case .stayed: return "✓ stayed"
@@ -48,7 +55,7 @@ struct Flip7StateTag: View {
     }
 
     private var foreground: Color {
-        switch state {
+        switch shownState {
         case .flipping: return .secondary
         case .stayed: return .green
         case .bust: return .red

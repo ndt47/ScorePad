@@ -7,35 +7,43 @@ struct Flip7PlayerPad: View {
     let player: Int
     let name: String
     let line: Flip7Line
-    /// Someone else's Flip 7 has ended the round, so this line takes no more cards.
-    let roundEnded: Bool
-    /// Another player already holds the round's Flip 7, so a typed Flip 7 isn't offered.
-    let flipSevenTaken: Bool
+    /// What the pad offers; `.cardsOnly` once someone else's Flip 7 has ended the round.
+    let mode: Flip7EntryMode
     let change: ((inout Flip7Line) -> Void) -> Void
 
     @State private var duplicate: Int?
     @State private var typing = false
 
     private var color: Color { Flip7Style.playerColor(for: player) }
-    private var showsPad: Bool { line.state == .flipping && !roundEnded }
+    private var showsPad: Bool { mode != .locked }
+    private var roundEnded: Bool { mode == .cardsOnly }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             header
-            if let math = line.mathDescription, line.state != .bust {
-                Text(math)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+            // One fixed-height row for the cards and the arithmetic, so the keys never jump.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    chips
+                    Spacer(minLength: 4)
+                    math
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    chips
+                    math
+                }
             }
+            .frame(minHeight: 22)
             if line.isTyped && line.state == .flipping {
                 typedNotice
             }
-            if showsPad {
-                keypad
-            } else if line.state == .flipping && roundEnded {
-                Text("Round ended. These cards count.")
+            if roundEnded {
+                Text("Round ended. Enter the cards \(name) holds; they count.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+            if showsPad {
+                keypad
             }
         }
         .padding(12)
@@ -57,7 +65,8 @@ struct Flip7PlayerPad: View {
         .sheet(isPresented: $typing) {
             Flip7TypedTotalView(name: name,
                                 initial: line.typedTotal ?? (line.cards.isEmpty ? nil : line.cardScore),
-                                allowsFlipSeven: !flipSevenTaken) { total, flipSeven in
+                                initialFlipSeven: line.state == .flipSeven,
+                                allowsFlipSeven: !roundEnded) { total, flipSeven in
                 change { $0.setTyped(total, flipSeven: flipSeven) }
             }
         }
@@ -72,7 +81,6 @@ struct Flip7PlayerPad: View {
                 .fontWeight(.semibold)
                 .lineLimit(1)
                 .layoutPriority(1)
-            chips
             Spacer(minLength: 4)
             Text(line.score.formatted(.number.grouping(.never)))
                 .font(.headline.monospacedDigit())
@@ -80,11 +88,25 @@ struct Flip7PlayerPad: View {
             Button {
                 change { $0.reopen() }
             } label: {
-                Flip7StateTag(state: line.state)
+                Flip7StateTag(state: line.state, roundEnded: roundEnded)
             }
             .buttonStyle(.plain)
-            .disabled(line.state == .flipping)
+            // A plain flipping tag isn't a control; a "counts" tag stays full colour.
+            .disabled(line.state == .flipping && !roundEnded)
+            .allowsHitTesting(line.state != .flipping)
+            .accessibilityHidden(line.state == .flipping && !roundEnded)
             .accessibilityHint(line.state == .flipping ? "" : "Reopens \(name)'s cards")
+        }
+    }
+
+    @ViewBuilder
+    private var math: some View {
+        if line.state != .bust, let math = line.mathDescription {
+            Text(math)
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
         }
     }
 
@@ -94,10 +116,14 @@ struct Flip7PlayerPad: View {
             Text(line.bustNumber.map { "busted on \($0)" } ?? "busted")
                 .font(.caption.italic())
                 .foregroundStyle(.secondary)
-        } else if line.isTyped {
+        } else if line.isTyped && line.state != .flipping {
             Text("typed")
                 .font(.caption.italic())
                 .foregroundStyle(.secondary)
+        } else if line.cards.isEmpty {
+            Text(line.state == .flipping ? "No cards yet" : "No cards")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
         } else {
             Flip7ChipRow(cards: line.cards)
         }
@@ -120,8 +146,9 @@ struct Flip7PlayerPad: View {
     private var keypad: some View {
         VStack(spacing: 5) {
             LazyVGrid(columns: columns, spacing: 5) {
-                ForEach(Flip7Card.numbers, id: \.self) { n in
-                    key(.number(n), held: line.numbers.contains(n))
+                // Ids are the cards, not their values: number 2 and +2 must stay distinct keys.
+                ForEach(Flip7Card.numbers.map(Flip7Card.number), id: \.self) { card in
+                    key(card, held: line.cards.contains(card))
                 }
                 Button {
                     change { $0.removeLast() }
@@ -133,23 +160,26 @@ struct Flip7PlayerPad: View {
                 .disabled(line.cards.isEmpty)
                 .accessibilityLabel("Remove last card")
 
-                ForEach(Flip7Card.plusValues, id: \.self) { v in
-                    key(.plus(v), held: line.modifiers.contains(v))
+                ForEach(Flip7Card.plusValues.map(Flip7Card.plus), id: \.self) { card in
+                    key(card, held: line.cards.contains(card))
                 }
                 key(.double, held: line.hasDouble)
             }
             HStack(spacing: 5) {
-                Button("Bust") { change { $0.bust(on: nil) } }
-                    .buttonStyle(Flip7KeyStyle(fill: .red, text: .white))
+                if mode == .full {
+                    Button("Bust") { change { $0.bust(on: nil) } }
+                        .buttonStyle(Flip7KeyStyle(fill: .red, text: .white))
+                }
                 Button("Type total") { typing = true }
                     .buttonStyle(Flip7KeyStyle(fill: Color.secondary.opacity(0.12)))
-                Button {
-                    change { $0.stay() }
-                } label: {
-                    Label("Stay", systemImage: "checkmark")
+                if mode == .full {
+                    Button {
+                        change { $0.stay() }
+                    } label: {
+                        Label("Stay", systemImage: "checkmark")
+                    }
+                    .buttonStyle(Flip7KeyStyle(fill: .accentColor, text: .white))
                 }
-                .buttonStyle(Flip7KeyStyle(fill: .accentColor, text: .white))
-                .layoutPriority(1)
             }
         }
     }
@@ -158,7 +188,8 @@ struct Flip7PlayerPad: View {
         Button {
             var result = Flip7AddResult.added
             change { result = $0.add(card) }
-            if result == .duplicate, case .number(let n) = card {
+            // After someone else's Flip 7 the round is over, so a duplicate can't bust anyone.
+            if result == .duplicate, mode == .full, case .number(let n) = card {
                 duplicate = n
             }
         } label: {
@@ -203,6 +234,7 @@ struct Flip7ChipRow: View {
                     .padding(.horizontal, 4)
                     .padding(.vertical, 2)
                     .frame(minWidth: 20)
+                    .fixedSize()
                     .background(RoundedRectangle(cornerRadius: 5).fill(fill(card)))
                     .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(stroke(card)))
             }
@@ -246,11 +278,13 @@ struct Flip7TypedTotalView: View {
     @State private var flipSeven = false
     @FocusState private var focused: Bool
 
-    init(name: String, initial: Int?, allowsFlipSeven: Bool, onSave: @escaping (Int, Bool) -> Void) {
+    init(name: String, initial: Int?, initialFlipSeven: Bool, allowsFlipSeven: Bool,
+         onSave: @escaping (Int, Bool) -> Void) {
         self.name = name
         self.allowsFlipSeven = allowsFlipSeven
         self.onSave = onSave
         self._text = State(initialValue: initial.map(String.init) ?? "")
+        self._flipSeven = State(initialValue: initialFlipSeven && allowsFlipSeven)
     }
 
     private var value: Int? { Int(text.trimmingCharacters(in: .whitespaces)) }
@@ -325,7 +359,7 @@ extension Flip7Card {
         VStack(spacing: 10) {
             ForEach(0..<4, id: \.self) { i in
                 Flip7PlayerPad(player: i, name: game.players[i].cachedName, line: round.line(i),
-                               roundEnded: false, flipSevenTaken: false) { _ in }
+                               mode: round.entryMode(for: i)) { _ in }
             }
         }
         .padding()

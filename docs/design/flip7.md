@@ -1,6 +1,6 @@
 # Flip 7 module — design
 
-Status: **draft for approval**, 2026-12-23, branch `modules/flip7`. Mockup of the
+Status: **v1 implemented** (approved 2026-12-23; built on branch `modules/flip7`; plan in `docs/superpowers/plans/2026-12-23-flip7.md`). Mockup of the
 round sheet: [`flip7-mockups.html`](flip7-mockups.html) (option B was chosen).
 
 ## Why
@@ -197,8 +197,10 @@ only call them.
 - **Stay** sets `.stayed`. Tapping the state tag of a stayed or bust line reopens it as `.flipping`.
 - **Type total**: see above. Clearing the typed total returns the line to its cards.
 - **Only one Flip 7 per round.** While one line is `.flipSeven`, the other lines can't reach
-  `.flipSeven`. Their pads lock and show "round ended", but they stay editable through the reopen
-  tag, so corrections remain possible.
+  `.flipSeven`. *(Changed in the build, after review:)* their pads stay open in a **cards-only**
+  mode (`Flip7Round.entryMode(for:)` → `.cardsOnly`): numbers, modifiers, ⌫ and Type total, but no
+  Stay or Bust, and a duplicate number does nothing, because the round is over and the cards they
+  hold count. Reopening the Flip 7 line (its tag) gives back its seventh number.
 - **Any round can be edited**, finished or not. If an edit reopens the last round (a line back to
   `.flipping`), it becomes the open round again, and its scores drop out of the totals until it
   completes.
@@ -233,7 +235,7 @@ A ledger in the style of Phase 10 and Uno's points-against view.
   - the player's score
   - **Bust** in red, instead of 0
   - a **Flip 7** marker beside the score
-- **The open round** is the top row, labelled "Round N · in progress", with partial scores greyed
+- **The open round** is the top row, labelled with its number and "playing", with partial scores greyed
   out. Tapping it reopens the sheet.
 - **The toolbar button** reads **New Round** (`plus`). It calls `startRound()` and opens the sheet.
   - While a round is open, it reads **Continue Round N** and opens that round instead.

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What This Is
 
-ScorePad is a multi-game scoring app for iOS and macOS, built with SwiftUI and SwiftData. It supports multiple board/card games via a modular plug-in architecture. Current modules: **Bridge**, **Mille Bornes**, **Phase 10** and **Uno** (Classic and Flip).
+ScorePad is a multi-game scoring app for iOS and macOS, built with SwiftUI and SwiftData. It supports multiple board/card games via a modular plug-in architecture. Current modules: **Bridge**, **Flip 7**, **Mille Bornes**, **Phase 10** and **Uno** (Classic and Flip).
 
 ## Tools
 
@@ -46,6 +46,7 @@ ScorePad/
     │   ├── Model/               # MilleBornesGame, MilleBornesHand, MilleBornesTeamScore
     │   ├── Views/               # MilleBornesGameView, MilleBornesHandView, MilleBornesListCell, etc.
     │   └── Tests/               # MilleBornesTests
+    ├── Flip7/                   # same layout; design in docs/design/flip7.md
     ├── Phase10/                 # same layout
     └── Uno/                     # same layout; design in docs/design/uno.md
 ```
@@ -192,6 +193,18 @@ Design record: `docs/design/uno.md` (mockups: `docs/design/uno-mockups.html`).
 - `UnoHand` (`Codable`) — `wentOutIndex`, `side` (Flip only), `pointsLeft: [Int]` per player (0 for whoever went out). Hands store points, not cards.
 - Card values are data: `UnoEdition.cards(side:) -> [UnoCard]`. Flip hands are counted by the side face up when the hand ended. The Card Pad (`UnoCardPad`) draws its keys from the same table, so a new edition is one more table.
 - Views: `UnoHandView` (Quick Total per opponent, each with a Count button opening `UnoCardPad`); `UnoGameView` picks `UnoRaceSheet` (winner collects) or `UnoLedgerSheet` (points against).
+
+### Flip 7 Module
+
+Design record: `docs/design/flip7.md` (mockup: `docs/design/flip7-mockups.html`).
+
+- `Flip7Game` (`@Model`) — `players: [PlayerRef]`, `targetScore` (default 200), `startingDealerIndex`, `rounds: [Flip7Round]`
+  - `openRound`: the last round while it isn't complete — there is no separate draft; the round sheet writes every tap straight into `rounds`, so a half-played round survives leaving the app
+  - `cumulativeScore(for:)` counts **completed rounds only**; `isFinished`: every round complete, someone ≥ target and a single leader. A tie for the lead (`isTiedAtTarget`) means everyone plays another round
+  - `startRound()` returns the open round if there is one, else appends a new one (nil when finished); `update(round:player:_:)` is the only way views change a line
+- `Flip7Round` (`Codable`) — `lines: [Flip7Line]`, one per seat; `isComplete` when someone has a Flip 7 or no one is still flipping; `apply` refuses a second Flip 7
+- `Flip7Line` (`Codable`) — `cards: [Flip7Card]` in entry order (so ⌫ removes the last), optional `typedTotal`, `state` (`.flipping/.stayed/.bust/.flipSeven`). `score`: bust 0; typed total as entered; else numbers (×2 if held) + modifiers + 15 for seven different numbers. Entry rules (`add` → `.added/.duplicate/.full/.locked`, `stay`, `bust`, `reopen`, `setTyped`) live here and are unit-tested
+- Views: `Flip7GameView` (ledger, in-progress row, banners, New Round / Continue Round N), `Flip7RoundView` (sheet; one `Flip7PlayerPad` per player, in play order from the dealer's left; Close, no Cancel)
 
 ## Key Design Decisions
 
