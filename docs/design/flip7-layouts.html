@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flip 7 round sheet: layout demos</title>
+<style>
+body{font:15px -apple-system,system-ui,sans-serif;background:#1e1e20;color:#eee;margin:28px}
+h1{font-size:20px;margin:0 0 4px}.lead{color:#aaa;margin:0 0 14px;max-width:1100px}
+.controls{display:flex;gap:14px;align-items:center;margin:0 0 18px;color:#ccc;font-size:14px}
+.controls button,.controls select{font:inherit;background:#2c2c2e;color:#eee;border:1px solid #48484a;border-radius:8px;padding:5px 10px}
+.demos{display:flex;gap:40px;flex-wrap:wrap;align-items:flex-start}
+.demo h2{font-size:16px;margin:0 0 4px}.demo p{color:#aaa;font-size:13px;margin:0 0 10px;max-width:393px}
+.phone{position:relative;width:393px;height:760px;border:10px solid #000;border-radius:44px;background:#f2f2f7;color:#111;
+  font:14px -apple-system,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 6px}
+.bar b{font-size:16px}.bar a{color:#007aff}
+.sub{display:flex;justify-content:space-between;padding:0 16px 8px;color:#6e6e73;font-size:12px}
+.banner{margin:0 12px 8px;padding:8px 10px;border-radius:10px;background:#efe2ff;color:#6a2bbf;font-weight:600;font-size:13px}
+.star{color:#ff9500}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.tag{font-size:10px;font-weight:700;padding:2px 6px;border-radius:8px;white-space:nowrap;border:0;cursor:pointer}
+.t-stay{background:#d8f5df;color:#1d7a36}.t-bust{background:#ffe0de;color:#c0281e}.t-f7{background:#efe2ff;color:#6a2bbf}
+.t-live{background:#e5e5ea;color:#555;cursor:default}.t-counts{background:#d8f5df;color:#1d7a36}
+.k{flex:none;border:0;border-radius:8px;background:#fff;box-shadow:0 1px 0 #aaa;font:600 15px -apple-system,system-ui,sans-serif;
+  color:#111;cursor:pointer;display:flex;align-items:center;justify-content:center;user-select:none}
+.k:active{opacity:.55}
+.k.held{background:#e3e3e8;color:#9a9aa0;box-shadow:inset 0 0 0 2px #8e8e93}
+.k.m{background:#fff4d6;color:#8a5a00}.k.m.held{background:#f0c04d;color:#5a3a00;box-shadow:none}
+.k.x{background:#ffe1ec;color:#9b1b4b}.k.x.held{background:#e46a96;color:#fff;box-shadow:none}
+.k.go{background:#007aff;color:#fff;box-shadow:none}.k.bust{background:#ff3b30;color:#fff;box-shadow:none}
+.k.gray{background:#e5e5ea;box-shadow:none}
+.k:disabled{opacity:.35;cursor:default}
+.score{font-weight:700;font-variant-numeric:tabular-nums;min-width:26px;text-align:right}
+.score.live{color:#8e8e93}
+.cards{color:#6e6e73;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.cards i{color:#aeaeb2}
+.cards .m{color:#a46b00;font-weight:600}.cards .x{color:#b3245a;font-weight:600}
+
+/* A: strip per player */
+.list{flex:1;overflow-y:auto;padding:0 12px 20px}
+.rowA{background:#fff;border-radius:12px;margin-bottom:8px;padding:8px 10px 8px 14px;position:relative}
+.rowA:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;border-radius:12px 0 0 12px;background:var(--c)}
+.rowA .top{display:flex;align-items:center;gap:7px;min-height:30px}
+.rowA .name{font-weight:600;white-space:nowrap}
+.rowA .top .k{height:30px;padding:0 10px;font-size:13px}
+.stripWrap{display:flex;gap:5px;margin-top:6px;align-items:center}
+.strip{display:flex;gap:5px;overflow-x:auto;flex:1;scrollbar-width:none;padding:1px 0 2px;scroll-snap-type:x proximity}
+.strip::-webkit-scrollbar{display:none}
+.strip .k{width:44px;height:44px;scroll-snap-align:start}
+.stripWrap>.k{width:40px;height:44px}
+.fade{position:relative}
+.note{font-size:11px;color:#8e8e93;margin-top:4px}
+
+/* B: column per player */
+.cols{flex:1;display:flex;gap:6px;overflow-x:auto;padding:0 10px 14px;scroll-snap-type:x proximity}
+.col{flex:none;width:88px;background:#fff;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;scroll-snap-align:start;
+  border-top:4px solid var(--c)}
+.col .head{padding:6px 6px 4px;text-align:center}
+.col .name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.col .score{font-size:20px;text-align:center}
+.col .cardsB{font-size:11px;color:#6e6e73;min-height:28px;line-height:14px;word-break:break-word}
+.col .cardsB .m{color:#a46b00;font-weight:600}.col .cardsB .x{color:#b3245a;font-weight:600}
+.col .keys{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding:4px 6px;scrollbar-width:thin}
+.col .keys .k{height:44px;width:100%}
+.col .foot{display:flex;flex-direction:column;gap:5px;padding:6px;border-top:1px solid #e5e5ea}
+.col .foot .k{height:40px;width:100%;font-size:13px}
+.col .done{flex:1;display:flex;align-items:flex-start;justify-content:center;padding-top:10px}
+
+/* dialogs */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{background:#f2f2f7;width:100%;border-radius:14px 14px 0 0;padding:14px 14px 26px;display:flex;flex-direction:column;gap:8px}
+.sheet .t{text-align:center;font-weight:600}.sheet .s{text-align:center;color:#6e6e73;font-size:12px;margin-bottom:4px}
+.sheet button{font:600 16px -apple-system,system-ui,sans-serif;border:0;border-radius:12px;padding:13px;background:#fff;color:#007aff;cursor:pointer}
+.sheet button.red{color:#ff3b30}
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;font-size:12px;
+  padding:7px 12px;border-radius:14px;z-index:6;white-space:nowrap}
+.legend{color:#aaa;font-size:13px;margin-top:22px;max-width:1100px;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>Flip 7 round sheet: two layouts to try</h1>
+<p class="lead">Both phones are live and run the real rules: tap numbers, modifiers and ×2. A repeated number asks Bust or
+Second Chance. Seven different numbers is a Flip 7 (+15), and it ends the round, so everyone still flipping can only enter
+the cards they hold (Bust is kept, Stay goes away). Tap a tag to reopen a player. A Flip 7 asks first. Players stay in seat
+order every round, and the dealer has the ★.</p>
+<div class="controls">
+  <label>Players <select id="count"><option>4</option><option selected>6</option><option>8</option><option>10</option></select></label>
+  <button id="reset">New round (deal passes left)</button>
+  <span id="dealerNote"></span>
+</div>
+<div class="demos">
+  <div class="demo"><h2>A. Strip per player</h2>
+    <p>A short card per player. Name, cards and score on top, Bust and Stay beside the score. Below it, one sideways strip of
+    full-size keys, with ⌫ fixed at the left.</p>
+    <div class="phone" id="A"></div></div>
+  <div class="demo"><h2>B. Column per player</h2>
+    <p>Players as columns: scroll sideways for more players. Each column's keys scroll up and down, and Bust and Stay are
+    pinned at the bottom.</p>
+    <div class="phone" id="B"></div></div>
+</div>
+<p class="legend">Not in the demo: Type total (it stays; in A it's the last key on the strip, in B it would be a third button at
+the foot), the iPad and Mac two-column layout, and the ledger. Scores here are only the round, not the game.</p>
+
+<script>
+const NAMES=["Alice","Bob","Cara","Dan","Eve","Finn","Gus","Hana","Ivan","June"];
+const COLORS=["#ff3b30","#ffcc00","#34c759","#007aff","#ff9500","#af52de","#ff2d55","#30b0c7","#a2845e","#5856d6"];
+const NUMS=[...Array(13).keys()], PLUS=[2,4,6,8,10];
+let count=6, dealer=1;
+
+class Round{
+  constructor(n){this.lines=Array.from({length:n},()=>({cards:[],state:"flipping",bustOn:null}));}
+  numbers(l){return l.cards.filter(c=>c.t==="n").map(c=>c.v)}
+  score(l){
+    if(l.state==="bust")return 0;
+    const ns=this.numbers(l), mods=l.cards.filter(c=>c.t==="p").reduce((a,c)=>a+c.v,0);
+    const dbl=l.cards.some(c=>c.t==="x"); let s=ns.reduce((a,b)=>a+b,0)*(dbl?2:1)+mods;
+    if(new Set(ns).size>=7)s+=15; return s;
+  }
+  f7(){return this.lines.findIndex(l=>l.state==="flip7")}
+  mode(i){const l=this.lines[i]; if(l.state!=="flipping")return"locked"; return this.f7()>=0?"cardsOnly":"full"}
+  add(i,card){
+    const l=this.lines[i]; if(l.state!=="flipping")return"locked";
+    if(card.t==="n"){
+      const ns=this.numbers(l); if(ns.includes(card.v))return"duplicate";
+      if(ns.length>=7)return"full";
+      if(ns.length===6&&this.f7()>=0)return"full";
+      l.cards.push(card); if(ns.length+1===7)l.state="flip7"; return"added";
+    }
+    const k=card.t==="x"?(c=>c.t==="x"):(c=>c.t==="p"&&c.v===card.v);
+    const at=l.cards.findIndex(k); if(at>=0)l.cards.splice(at,1); else l.cards.push(card); return"added";
+  }
+  removeLast(i){const l=this.lines[i]; if(l.state==="flip7")l.state="flipping"; if(l.state==="flipping")l.cards.pop()}
+  bust(i,n){const l=this.lines[i]; l.state="bust"; l.bustOn=n??null}
+  stay(i){this.lines[i].state="stayed"}
+  reopen(i){const l=this.lines[i]; if(l.state==="flip7"){const at=l.cards.map(c=>c.t).lastIndexOf("n"); l.cards.splice(at,1)} l.state="flipping"; l.bustOn=null}
+}
+
+function label(c){return c.t==="n"?String(c.v):c.t==="p"?"+"+c.v:"×2"}
+function cardsHTML(l){
+  if(l.state==="bust")return `<i>busted${l.bustOn!=null?" on "+l.bustOn:""}</i>`;
+  if(!l.cards.length)return `<i>${l.state==="flipping"?"no cards yet":"no cards"}</i>`;
+  return l.cards.map(c=>`<span class="${c.t==="p"?"m":c.t==="x"?"x":""}">${label(c)}</span>`).join(" ");
+}
+function tagHTML(r,i){
+  const l=r.lines[i], m=r.mode(i);
+  if(l.state==="flipping")return m==="cardsOnly"?`<span class="tag t-counts">✓ counts</span>`:`<span class="tag t-live">flipping</span>`;
+  const cls={stayed:"t-stay",bust:"t-bust",flip7:"t-f7"}[l.state], txt={stayed:"✓ stayed",bust:"BUST",flip7:"FLIP 7"}[l.state];
+  return `<button class="tag ${cls}" data-act="reopen" data-p="${i}">${txt}</button>`;
+}
+function keyHTML(r,i,c){
+  const l=r.lines[i];
+  const held=c.t==="n"?r.numbers(l).includes(c.v):l.cards.some(h=>h.t===c.t&&(c.t==="x"||h.v===c.v));
+  const cls=(c.t==="p"?"m":c.t==="x"?"x":"")+(held?" held":"");
+  return `<button class="k ${cls}" data-act="card" data-p="${i}" data-t="${c.t}" data-v="${c.v??""}">${label(c)}</button>`;
+}
+const ALLCARDS=[...NUMS.map(v=>({t:"n",v})),...PLUS.map(v=>({t:"p",v})),{t:"x"}];
+
+class Demo{
+  constructor(el,kind){this.el=el;this.kind=kind;this.newRound();
+    el.addEventListener("click",e=>this.click(e));}
+  newRound(){this.r=new Round(count);this.dialog=null;this.render()}
+  header(){
+    const r=this.r, live=r.lines.filter((l,i)=>r.mode(i)!=="locked").length, f=r.f7();
+    return `<div class="bar"><span style="width:40px"></span><b>Round 4</b><a>${live?"Close":"Done"}</a></div>
+      <div class="sub"><span><span class="star">★</span> ${NAMES[dealer]} deals · ${NAMES[(dealer+1)%count]} flips first</span>
+      <span>${f>=0?"round over":live+" still flipping"}</span></div>
+      ${f>=0?`<div class="banner">${NAMES[f]} flipped 7. Round over: enter what the others hold.</div>`:""}`;
+  }
+  rowA(i){
+    const r=this.r,l=r.lines[i],m=r.mode(i);
+    const name=`${NAMES[i]}${i===dealer?' <span class="star">★</span>':""}`;
+    const acts=m==="locked"?tagHTML(r,i)
+      :`${m==="cardsOnly"?tagHTML(r,i):""}<button class="k bust" data-act="bust" data-p="${i}">Bust</button>${m==="full"?`<button class="k go" data-act="stay" data-p="${i}">✓ Stay</button>`:""}`;
+    return `<div class="rowA" style="--c:${COLORS[i]}">
+      <div class="top"><span class="name">${name}</span><span class="cards">${cardsHTML(l)}</span>
+        <span class="score ${l.state==="flipping"&&m==="full"?"live":""}">${r.score(l)}</span>${acts}</div>
+      ${m==="locked"?"":`<div class="stripWrap"><button class="k gray" data-act="undo" data-p="${i}" ${l.cards.length?"":"disabled"}>⌫</button>
+        <div class="strip" data-strip="${i}">${ALLCARDS.map(c=>keyHTML(r,i,c)).join("")}<button class="k gray" style="width:64px;font-size:13px">Type…</button></div></div>`}
+    </div>`;
+  }
+  colB(i){
+    const r=this.r,l=r.lines[i],m=r.mode(i);
+    return `<div class="col" style="--c:${COLORS[i]}">
+      <div class="head"><div class="name">${NAMES[i]}${i===dealer?' <span class="star">★</span>':""}</div>
+        <div class="score ${l.state==="flipping"&&m==="full"?"live":""}">${r.score(l)}</div>
+        <div>${tagHTML(r,i)}</div><div class="cardsB">${cardsHTML(l)}</div></div>
+      ${m==="locked"?`<div class="done"></div>`:`<div class="keys" data-keys="${i}">${ALLCARDS.map(c=>keyHTML(r,i,c)).join("")}
+        <button class="k gray" data-act="undo" data-p="${i}" ${l.cards.length?"":"disabled"}>⌫</button></div>
+        <div class="foot"><button class="k bust" data-act="bust" data-p="${i}">Bust</button>
+        ${m==="full"?`<button class="k go" data-act="stay" data-p="${i}">✓ Stay</button>`:""}</div>`}
+    </div>`;
+  }
+  render(){
+    // keep each strip / column scroll position across re-renders
+    const keep={};this.el.querySelectorAll("[data-strip],[data-keys]").forEach(s=>keep[s.dataset.strip??("k"+s.dataset.keys)]=[s.scrollLeft,s.scrollTop]);
+    const outer=this.el.querySelector(".list,.cols"), ox=outer?[outer.scrollLeft,outer.scrollTop]:[0,0];
+    const body=this.kind==="A"?`<div class="list">${this.r.lines.map((_,i)=>this.rowA(i)).join("")}</div>`
+                              :`<div class="cols">${this.r.lines.map((_,i)=>this.colB(i)).join("")}</div>`;
+    this.el.innerHTML=this.header()+body+(this.dialog||"");
+    this.el.querySelectorAll("[data-strip],[data-keys]").forEach(s=>{const k=keep[s.dataset.strip??("k"+s.dataset.keys)]; if(k){s.scrollLeft=k[0];s.scrollTop=k[1]}});
+    const o2=this.el.querySelector(".list,.cols"); o2.scrollLeft=ox[0]; o2.scrollTop=ox[1];
+  }
+  ask(title,sub,buttons){
+    this.dialog=`<div class="scrim" data-act="dismiss"><div class="sheet"><div class="t">${title}</div><div class="s">${sub}</div>
+      ${buttons.map(([t,a,red])=>`<button class="${red?"red":""}" data-act="${a}">${t}</button>`).join("")}
+      <button data-act="dismiss" style="font-weight:700">Cancel</button></div></div>`;
+    this.render();
+  }
+  toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;this.el.appendChild(t);setTimeout(()=>t.remove(),1600)}
+  click(e){
+    const b=e.target.closest("[data-act]"); if(!b)return;
+    if(b.dataset.act==="dismiss"&&e.target.closest(".sheet")&&!e.target.closest("button"))return;
+    const r=this.r, p=+b.dataset.p, act=b.dataset.act;
+    if(act==="dismiss"){this.dialog=null;this.pending=null;return this.render()}
+    if(act==="card"){
+      const card={t:b.dataset.t,v:b.dataset.v===""?undefined:+b.dataset.v};
+      const res=r.add(p,card);
+      if(res==="duplicate"){this.pending={p,n:card.v};
+        return this.ask(`${card.v} again`,`Bust, or play a Second Chance? A Second Chance discards the duplicate and ${NAMES[p]} keeps flipping.`,
+          [["Bust","dupBust",true],["Second Chance","dismiss"]])}
+      if(res==="full"){this.render();return this.toast("Only one Flip 7 per round")}
+      return this.render();
+    }
+    if(act==="dupBust"){r.bust(this.pending.p,this.pending.n);this.dialog=null;this.pending=null;return this.render()}
+    if(act==="undo"){r.removeLast(p);return this.render()}
+    if(act==="bust"){r.bust(p,null);return this.render()}
+    if(act==="stay"){r.stay(p);return this.render()}
+    if(act==="reopen"){
+      if(r.lines[p].state==="flip7"){this.pending={p};
+        return this.ask(`Reopen ${NAMES[p]}'s Flip 7?`,`This removes ${NAMES[p]}'s last number and the +15, and the round is open again.`,[["Reopen","doReopen",true]])}
+      r.reopen(p);return this.render();
+    }
+    if(act==="doReopen"){r.reopen(this.pending.p);this.dialog=null;this.pending=null;return this.render()}
+  }
+}
+const demos=[new Demo(document.getElementById("A"),"A"),new Demo(document.getElementById("B"),"B")];
+function note(){document.getElementById("dealerNote").textContent=`${NAMES[dealer]} deals; seat order stays the same.`}
+document.getElementById("count").onchange=e=>{count=+e.target.value;dealer=dealer%count;demos.forEach(d=>d.newRound());note()};
+document.getElementById("reset").onclick=()=>{dealer=(dealer+1)%count;demos.forEach(d=>d.newRound());note()};
+note();
+</script>
+</body>
+</html>
