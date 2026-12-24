@@ -59,6 +59,35 @@ struct PlayerSlot: Identifiable, Equatable {
 
     var name: String { text.normalizedName }
 
+    init() {}
+
+    /// A seat filled from a past game: that roster player if they're still on it,
+    /// otherwise the name the game showed, to be matched again like typed text.
+    init(seat ref: PlayerRef, roster: [PersonProfile]) {
+        if let profile = roster.first(where: ref.refers(to:)) {
+            text = profile.fullName
+            choice = .existing(profile)
+        } else {
+            text = ref.cachedBaseName
+        }
+    }
+
+    /// Seats for playing again with a past game's players, in the same order, and the seat
+    /// of `nextDealer` (an index into `refs`) so the deal carries on round the table.
+    static func rematch(_ refs: [PlayerRef], nextDealer: Int,
+                        roster: [PersonProfile]) -> (seats: [PlayerSlot], dealer: PlayerSlot.ID) {
+        let seats = refs.map { PlayerSlot(seat: $0, roster: roster) }
+        let dealer = seats.indices.contains(nextDealer) ? seats[nextDealer] : seats.first ?? PlayerSlot()
+        return (seats, dealer.id)
+    }
+
+    /// `rematch(_:nextDealer:roster:)` against the roster stored with `game`.
+    static func rematch(_ refs: [PlayerRef], nextDealer: Int,
+                        from game: some PersistentModel) -> (seats: [PlayerSlot], dealer: PlayerSlot.ID) {
+        let roster = (try? game.modelContext?.fetch(FetchDescriptor<PersonProfile>())) ?? []
+        return rematch(refs, nextDealer: nextDealer, roster: roster)
+    }
+
     func resolution(in roster: [PersonProfile]) -> Resolution {
         guard !name.isEmpty else { return .empty }
         switch choice {

@@ -29,7 +29,7 @@ extension RubberListCell: GameSessionCellView {
 // MARK: - NewRubber: NewGameSessionView
 
 extension NewRubber: NewGameSessionView {
-    init(onSave: @escaping (String) -> Void) {
-        self.init(onSave: { onSave($0.uuidString) })
+    init(onSave: @escaping (String) -> Void, rematchOf: Rubber?) {
+        self.init(rematchOf: rematchOf, onSave: { onSave($0.uuidString) })
     }
 }

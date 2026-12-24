@@ -12,10 +12,17 @@ struct NewPhase10Game: View {
 
     var onSave: ((Phase10Game.ID) -> Void)?
 
-    init(onSave: ((Phase10Game.ID) -> Void)? = nil) {
-        let initial = [PlayerSlot(), PlayerSlot()]
-        self._slots = State(initialValue: initial)
-        self._dealerID = State(initialValue: initial[0].id)
+    init(rematchOf previous: Phase10Game? = nil, onSave: ((Phase10Game.ID) -> Void)? = nil) {
+        if let previous, previous.players.count >= 2 {
+            let (seats, dealer) = PlayerSlot.rematch(previous.players, nextDealer: previous.currentDealerIndex,
+                                                     from: previous)
+            self._slots = State(initialValue: seats)
+            self._dealerID = State(initialValue: dealer)
+        } else {
+            let initial = [PlayerSlot(), PlayerSlot()]
+            self._slots = State(initialValue: initial)
+            self._dealerID = State(initialValue: initial[0].id)
+        }
         self.onSave = onSave
     }
 

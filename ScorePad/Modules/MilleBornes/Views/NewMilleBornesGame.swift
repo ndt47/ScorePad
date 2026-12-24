@@ -16,7 +16,24 @@ struct NewMilleBornesGame: View {
 
     var onSave: ((MilleBornesGame.ID) -> Void)?
 
-    init(onSave: ((MilleBornesGame.ID) -> Void)? = nil) {
+    init(rematchOf previous: MilleBornesGame? = nil, onSave: ((MilleBornesGame.ID) -> Void)? = nil) {
+        if let previous, !previous.team1Players.isEmpty, !previous.team2Players.isEmpty {
+            // Same teams, same partners; the deal carries on to whoever deals next.
+            let refs = previous.team1Players + previous.team2Players
+            let (seats, _) = PlayerSlot.rematch(refs, nextDealer: 0, from: previous)
+            let perTeam = previous.team1Players.count
+            self._playerCount = State(initialValue: previous.isTwoPlayerGame ? 2 : 4)
+            self._t1p1 = State(initialValue: seats[0])
+            self._t2p1 = State(initialValue: seats[perTeam])
+            if perTeam > 1, seats.count > perTeam + 1 {
+                self._t1p2 = State(initialValue: seats[1])
+                self._t2p2 = State(initialValue: seats[perTeam + 1])
+            }
+            let seatCount = previous.seatingOrder.count
+            if seatCount > 0 {
+                self._dealerSeat = State(initialValue: (previous.startingDealerIndex + previous.hands.count) % seatCount)
+            }
+        }
         self.onSave = onSave
     }
 

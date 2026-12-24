@@ -16,10 +16,19 @@ struct NewFlip7Game: View {
 
     static let maxPlayers = 12
 
-    init(onSave: ((Flip7Game.ID) -> Void)? = nil) {
-        let initial = [PlayerSlot(), PlayerSlot()]
-        self._slots = State(initialValue: initial)
-        self._dealerID = State(initialValue: initial[0].id)
+    init(rematchOf previous: Flip7Game? = nil, onSave: ((Flip7Game.ID) -> Void)? = nil) {
+        if let previous, previous.players.count >= 2 {
+            let (seats, dealer) = PlayerSlot.rematch(previous.players, nextDealer: previous.currentDealerIndex,
+                                                     from: previous)
+            self._slots = State(initialValue: seats)
+            self._dealerID = State(initialValue: dealer)
+            self._targetScore = State(initialValue: previous.targetScore)
+            self._zeroBonus = State(initialValue: previous.zeroBonus)
+        } else {
+            let initial = [PlayerSlot(), PlayerSlot()]
+            self._slots = State(initialValue: initial)
+            self._dealerID = State(initialValue: initial[0].id)
+        }
         self.onSave = onSave
     }
 

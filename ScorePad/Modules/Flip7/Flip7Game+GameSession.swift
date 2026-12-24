@@ -23,7 +23,7 @@ extension Flip7ListCell: GameSessionCellView {
 }
 
 extension NewFlip7Game: NewGameSessionView {
-    init(onSave: @escaping (String) -> Void) {
-        self.init(onSave: { onSave($0.uuidString) })
+    init(onSave: @escaping (String) -> Void, rematchOf: Flip7Game?) {
+        self.init(rematchOf: rematchOf, onSave: { onSave($0.uuidString) })
     }
 }

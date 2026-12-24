@@ -7,7 +7,13 @@ struct GameSessionList<Session: GameSession>: View {
     @Query private var sessions: [Session]
     @Binding var selectedSessionID: String?
     @Environment(\.modelContext) private var modelContext
-    @State private var showingNewSession = false
+    @State private var newSession: NewSessionRequest?
+
+    /// One presentation of the new-game sheet, blank or seeded from a past game.
+    private struct NewSessionRequest: Identifiable {
+        let id = UUID()
+        var rematchOf: Session?
+    }
 #if os(iOS)
     @State private var editMode: EditMode = .inactive
 #endif
@@ -27,6 +33,7 @@ struct GameSessionList<Session: GameSession>: View {
                 Section(Session.openSectionTitle) {
                     ForEach(open, id: \.sessionID) { session in
                         Session.CellView(session: session).tag(session.sessionID)
+                            .contextMenu { playAgain(session) }
                     }
                     .onDelete { offsets in
                         delete(offsets.map { open[$0] })
@@ -37,6 +44,7 @@ struct GameSessionList<Session: GameSession>: View {
                 Section(Session.closedSectionTitle) {
                     ForEach(closed, id: \.sessionID) { session in
                         Session.CellView(session: session).tag(session.sessionID)
+                            .contextMenu { playAgain(session) }
                     }
                     .onDelete { offsets in
                         delete(offsets.map { closed[$0] })
@@ -51,7 +59,7 @@ struct GameSessionList<Session: GameSession>: View {
         .navigationTitle(Session.navigationTitle)
         .onAppear {
             if open.isEmpty && closed.isEmpty {
-                showingNewSession = true
+                newSession = NewSessionRequest()
             } else {
                 editSelection = selectedSessionID.map { [$0] } ?? []
             }
@@ -98,7 +106,7 @@ struct GameSessionList<Session: GameSession>: View {
                         withAnimation { editMode = .active }
                     }
                     Button {
-                        showingNewSession = true
+                        newSession = NewSessionRequest()
                     } label: {
                         Label(Session.newButtonTitle, systemImage: "plus")
                     }
@@ -113,7 +121,7 @@ struct GameSessionList<Session: GameSession>: View {
                     }
                 }
                 Button {
-                    showingNewSession = true
+                    newSession = NewSessionRequest()
                 } label: {
                     Label(Session.newButtonTitle, systemImage: "plus")
                 }
@@ -121,13 +129,21 @@ struct GameSessionList<Session: GameSession>: View {
             }
 #endif
         }
-        .sheet(isPresented: $showingNewSession) {
+        .sheet(item: $newSession) { request in
             Session.NewSessionView(onSave: { id in
 #if os(iOS)
                 editMode = .inactive
 #endif
                 selectedSessionID = id
-            })
+            }, rematchOf: request.rematchOf)
+        }
+    }
+
+    private func playAgain(_ session: Session) -> some View {
+        Button {
+            newSession = NewSessionRequest(rematchOf: session)
+        } label: {
+            Label("Play Again", systemImage: "arrow.counterclockwise")
         }
     }
 

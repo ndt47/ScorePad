@@ -21,6 +21,25 @@ struct NewRubber: View {
     var onSave: ((Rubber.ID) -> Void)? = nil
     var onCancel: (() -> Void)? = nil
 
+    init(rematchOf previous: Rubber? = nil, onSave: ((Rubber.ID) -> Void)? = nil, onCancel: (() -> Void)? = nil) {
+        if let previous {
+            // Same partnerships in the same seats; the deal carries on round the table.
+            let positions = previous.players.map(\.position)
+            let (seats, _) = PlayerSlot.rematch(previous.players.map(\.ref), nextDealer: 0, from: previous)
+            for (slot, position) in zip(seats, positions) {
+                switch position {
+                case .north: self._north = State(initialValue: slot)
+                case .east:  self._east  = State(initialValue: slot)
+                case .south: self._south = State(initialValue: slot)
+                case .west:  self._west  = State(initialValue: slot)
+                }
+            }
+            self._dealer = State(initialValue: previous.currentDealer)
+        }
+        self.onSave = onSave
+        self.onCancel = onCancel
+    }
+
     enum Action {
         case save
         case cancel

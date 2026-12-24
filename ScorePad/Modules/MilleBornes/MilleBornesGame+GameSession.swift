@@ -23,7 +23,7 @@ extension MilleBornesListCell: GameSessionCellView {
 }
 
 extension NewMilleBornesGame: NewGameSessionView {
-    init(onSave: @escaping (String) -> Void) {
-        self.init(onSave: { onSave($0.uuidString) })
+    init(onSave: @escaping (String) -> Void, rematchOf: MilleBornesGame?) {
+        self.init(rematchOf: rematchOf, onSave: { onSave($0.uuidString) })
     }
 }
