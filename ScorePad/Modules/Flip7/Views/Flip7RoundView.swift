@@ -66,7 +66,6 @@ struct Flip7RoundView: View {
                 if let round {
                     VStack(alignment: .leading, spacing: 10) {
                         status
-                        banners(round)
                         LazyVGrid(columns: columns, spacing: 8) {
                             // Seat order, every round: rows never move, so players are easy to find.
                             ForEach(game.players.indices, id: \.self) { player in
@@ -86,6 +85,19 @@ struct Flip7RoundView: View {
                 }
             }
             .background(Color.secondary.opacity(0.08))
+            // Banners sit in a bar at the bottom, never above the rows: a banner coming or going
+            // must not move the keys under a finger.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let round, hasBanner(round) {
+                    VStack(spacing: 6) {
+                        banners(round)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 6)
+                    .padding(.bottom, 4)
+                    .background(.bar)
+                }
+            }
             .navigationTitle("Round \(roundIndex + 1)")
 #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -214,6 +226,12 @@ struct Flip7RoundView: View {
         .foregroundStyle(.secondary)
     }
 
+    private func hasBanner(_ round: Flip7Round) -> Bool {
+        advance != nil || game.winnerIndex != nil
+            || (game.isTiedAtTarget && roundID == game.rounds.last?.id)
+            || (round.flipSevenIndex != nil && !round.isComplete)
+    }
+
     @ViewBuilder
     private func banners(_ round: Flip7Round) -> some View {
         let showsUndo = advance.map { $0.nextRoundID == roundID || $0.nextRoundID == nil } ?? false
@@ -250,12 +268,24 @@ private extension View {
         font(.subheadline.weight(.semibold))
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 10).fill(color.opacity(0.15)))
+            .background(RoundedRectangle(cornerRadius: 10).fill(color.opacity(0.18)))
     }
 }
 
 #Preview {
     let game = Flip7Game.mock
     return Flip7RoundView(roundID: game.rounds.last!.id, followsPlay: true)
+        .environmentObject(game)
+}
+
+#Preview("Flip 7 waiting for the others") {
+    let game = Flip7Game.mock
+    let open = game.rounds.last!
+    game.update(round: open.id, player: 1) { line in
+        line.reopen()
+        [0, 1, 2, 3, 4].forEach { _ = line.add(.number($0)) }
+    }
+    game.update(round: open.id, player: 0) { $0.reopen() }
+    return Flip7RoundView(roundID: open.id, followsPlay: true)
         .environmentObject(game)
 }

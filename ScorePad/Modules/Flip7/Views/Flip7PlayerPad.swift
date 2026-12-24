@@ -79,6 +79,12 @@ struct Flip7PlayerPad: View {
         }
     }
 
+    /// The total as it will be once the player stays: a score being typed counts already.
+    private var shownTotal: Int {
+        guard isIn, let value = Int(typed.trimmingCharacters(in: .whitespaces)) else { return total }
+        return total - roundScore + min(max(value, 0), Flip7Line.maxTypedTotal)
+    }
+
     /// The typed score, if it says something the cards don't.
     private var typedValue: Int? {
         guard let value = Int(typed.trimmingCharacters(in: .whitespaces)) else { return nil }
@@ -114,10 +120,10 @@ struct Flip7PlayerPad: View {
     /// showing the cards' score until something is typed over it.
     private var scores: some View {
         VStack(alignment: .trailing, spacing: 2) {
-            Text(total.formatted(.number.grouping(.never)))
+            Text(shownTotal.formatted(.number.grouping(.never)))
                 .font(.title2.weight(.bold).monospacedDigit())
                 .foregroundStyle(isLeader ? color : .primary)
-                .accessibilityLabel("Total \(total)")
+                .accessibilityLabel("Total \(shownTotal)")
             if isIn {
                 TextField("Round score", text: $typed, prompt: Text("\(roundScore)"))
 #if os(iOS)
@@ -160,8 +166,10 @@ struct Flip7PlayerPad: View {
                     change { $0.stay(typed: value) }
                 } label: {
                     // After someone else's Flip 7, the player's cards are banked: "Done".
-                    Label(mode == .full ? "Stay" : "Done", systemImage: "checkmark")
-                        .labelStyle(.titleAndIcon)
+                    HStack(spacing: 4) {
+                        Image(systemName: "checkmark").accessibilityHidden(true)
+                        Text(mode == .full ? "Stay" : "Done")
+                    }
                 }
                 .buttonStyle(Flip7KeyStyle(fill: .accentColor, text: .white, height: 36))
                 .frame(width: 74)
@@ -241,8 +249,10 @@ struct Flip7PlayerPad: View {
 
     static let keySize: CGFloat = 44
     private static let actionsWidth: CGFloat = 133
+    /// Most common cards first: the deck holds twelve 12s down to one 1 (and one 0),
+    /// so the numbers run 12 to 0, then the one-of-each modifier cards.
     private static let stripCards: [Flip7Card] =
-        Flip7Card.numbers.map(Flip7Card.number) + Flip7Card.plusValues.map(Flip7Card.plus) + [.double]
+        Flip7Card.numbers.reversed().map(Flip7Card.number) + Flip7Card.plusValues.map(Flip7Card.plus) + [.double]
 
     private func held(_ card: Flip7Card) -> Bool {
         card == .double ? line.hasDouble : line.cards.contains(card)

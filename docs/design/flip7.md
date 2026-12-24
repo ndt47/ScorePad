@@ -19,7 +19,7 @@ prominent; a new round shouldn't need a tap each time) and the review findings:
   (showing the cards' score as its placeholder): type a called-out score and **Stay** (or Done) saves
   it; leave it empty and Stay uses the cards (Nathan: "There shouldn't be a type button"). There is no
   Type total sheet and no typed Flip 7 any more. A sideways strip of 44 pt card keys runs under the row
-  (0–12, +2…+10, ×2), with ⌫ fixed at its left. Stayed, bust and Flip 7 rows show the
+  (12 down to 0, most common first, then +2…+10 and ×2), with ⌫ fixed at its left. Stayed, bust and Flip 7 rows show the
   state tag instead of the buttons and no strip. The grid is adaptive (min 340 pt per column), so
   iPad, the Duo's inner screen and the Mac get two or more columns. The math line is gone (the round
   points show the result).
